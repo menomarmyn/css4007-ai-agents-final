@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
 // End-to-end smoke test against a running app: E2E_URL (default http://localhost:3100), E2E_PASSWORD.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || "playwright");
