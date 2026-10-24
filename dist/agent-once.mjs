@@ -112214,6 +112214,14 @@ init_log();
 init_jobs();
 process.env.JOB_MODE = "inline";
 var LOCK_ID = 727001;
+if (process.env.GITHUB_ACTIONS) {
+  const orig = console.error.bind(console);
+  console.error = (...args) => {
+    orig(...args);
+    const text2 = args.map((a) => a instanceof Error ? a.message : String(a)).join(" ").split("\n")[0].slice(0, 500);
+    if (text2.startsWith("\u041E\u0428\u0418\u0411\u041A\u0410")) orig(`::error::${text2.replace(/postgres(ql)?:\/\/[^\s]+/g, "postgresql://[\u0441\u043A\u0440\u044B\u0442\u043E]")}`);
+  };
+}
 async function main() {
   const missing = ["DATABASE_URL", "APP_SECRET"].filter((k) => !process.env[k]);
   if (missing.length) {

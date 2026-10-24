@@ -12,6 +12,16 @@ import { handlers, tick } from "@/core/jobs";
 
 const LOCK_ID = 727001;
 
+// In GitHub Actions, also emit errors as annotations so they show on the run summary page.
+if (process.env.GITHUB_ACTIONS) {
+  const orig = console.error.bind(console);
+  console.error = (...args: unknown[]) => {
+    orig(...args);
+    const text = args.map((a) => (a instanceof Error ? a.message : String(a))).join(" ").split("\n")[0].slice(0, 500);
+    if (text.startsWith("ОШИБКА")) orig(`::error::${text.replace(/postgres(ql)?:\/\/[^\s]+/g, "postgresql://[скрыто]")}`);
+  };
+}
+
 async function main() {
   const missing = ["DATABASE_URL", "APP_SECRET"].filter((k) => !process.env[k]);
   if (missing.length) { console.error(`ОШИБКА: не заданы секреты GitHub: ${missing.join(", ")} (Settings → Secrets and variables → Actions)`); process.exit(1); }
