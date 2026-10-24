@@ -70,7 +70,7 @@ export async function saveProfile(f: FormData) {
 
 export async function suggestProfileFromResume(resumeId: string) {
   await guard();
-  if (!aiConfigured()) return { error: "Для автозаполнения нужен ANTHROPIC_API_KEY. Можно заполнить профиль вручную по тексту резюме." };
+  if (!aiConfigured()) return { error: "Для автозаполнения нужен AI-ключ (OpenAI, OpenRouter или Anthropic). Можно заполнить профиль вручную по тексту резюме." };
   const [r] = await db.select().from(schema.resumes).where(eq(schema.resumes.id, resumeId));
   if (!r?.text) return { error: "В резюме не найден текст (возможно, это скан-изображение)" };
   try { return { suggestion: await aiExtractProfile(r.text) }; } catch (e) { return { error: (e as Error).message }; }

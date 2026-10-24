@@ -103915,11 +103915,17 @@ var init_sdk = __esm({
 });
 
 // src/core/ai.ts
+function aiProvider() {
+  const want = process.env.AI_PROVIDER;
+  const has2 = { anthropic: !!process.env.ANTHROPIC_API_KEY, openai: !!process.env.OPENAI_API_KEY, openrouter: !!process.env.OPENROUTER_API_KEY };
+  if (want && has2[want]) return want;
+  return ["anthropic", "openai", "openrouter"].find((p) => has2[p]) ?? null;
+}
 function aiConfigured() {
-  return Boolean(process.env.ANTHROPIC_API_KEY);
+  return aiProvider() !== null;
 }
 function estimateCost(model, inTok, outTok) {
-  const [i, o] = PRICES[model] ?? [3, 15];
+  const [i, o] = PRICES[model.replace(/^[a-z-]+\//, "")] ?? [3, 15];
   return (inTok * i + outTok * o) / 1e6;
 }
 async function monthSpendUsd() {
@@ -103929,22 +103935,47 @@ async function monthSpendUsd() {
   const [r] = await db.select({ s: sql`coalesce(sum(${schema_exports.aiUsage.costUsd}),0)` }).from(schema_exports.aiUsage).where(and(gte(schema_exports.aiUsage.createdAt, start)));
   return Number(r?.s ?? 0);
 }
+async function callOpenAiCompatible(provider, opts, f = fetch) {
+  const base = provider === "openai" ? "https://api.openai.com/v1" : "https://openrouter.ai/api/v1";
+  const key2 = provider === "openai" ? process.env.OPENAI_API_KEY : process.env.OPENROUTER_API_KEY;
+  const res = await f(`${base}/chat/completions`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key2}`, "Content-Type": "application/json", ...provider === "openrouter" ? { "X-Title": "Job Agent" } : {} },
+    body: JSON.stringify({
+      model: opts.model,
+      messages: [{ role: "system", content: opts.system }, { role: "user", content: opts.user }],
+      // reasoning models spend part of the budget on thinking; leave headroom
+      max_completion_tokens: opts.maxTokens * 3,
+      ...opts.json ? { response_format: { type: "json_object" } } : {}
+    }),
+    signal: AbortSignal.timeout(12e4)
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = body.error?.message ?? `HTTP ${res.status}`;
+    if (res.status === 401) throw new AiUnavailable(`${provider}: \u043D\u0435\u0432\u0435\u0440\u043D\u044B\u0439 API-\u043A\u043B\u044E\u0447`);
+    if (res.status === 429 && /quota|billing|credit/i.test(msg)) throw new AiUnavailable(`${provider}: \u0437\u0430\u043A\u043E\u043D\u0447\u0438\u043B\u0438\u0441\u044C \u0441\u0440\u0435\u0434\u0441\u0442\u0432\u0430 \u043D\u0430 \u0441\u0447\u0451\u0442\u0435`);
+    throw new Error(`${provider}: ${msg}`);
+  }
+  return { text: body.choices?.[0]?.message?.content ?? "", inTok: body.usage?.prompt_tokens ?? 0, outTok: body.usage?.completion_tokens ?? 0 };
+}
 async function callClaude(opts) {
-  if (!aiConfigured()) throw new AiUnavailable("ANTHROPIC_API_KEY \u043D\u0435 \u0437\u0430\u0434\u0430\u043D");
+  const provider = aiProvider();
+  if (!provider) throw new AiUnavailable("AI-\u043A\u043B\u044E\u0447 \u043D\u0435 \u0437\u0430\u0434\u0430\u043D");
   const [st] = await db.select().from(schema_exports.settings).limit(1);
   if (st && !st.aiEnabled) throw new AiUnavailable("AI \u043E\u0442\u043A\u043B\u044E\u0447\u0451\u043D \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445");
   const budget = Number(st?.aiMonthlyBudgetUsd ?? 3);
   if (await monthSpendUsd() >= budget) throw new AiUnavailable(`\u0414\u043E\u0441\u0442\u0438\u0433\u043D\u0443\u0442 \u043C\u0435\u0441\u044F\u0447\u043D\u044B\u0439 \u0431\u044E\u0434\u0436\u0435\u0442 AI ($${budget})`);
-  client ??= new Anthropic();
-  const res = await client.messages.create({
-    model: opts.model,
-    max_tokens: opts.maxTokens,
-    system: opts.system,
-    messages: [{ role: "user", content: opts.user }]
-  });
-  const inTok = res.usage.input_tokens, outTok = res.usage.output_tokens;
-  await db.insert(schema_exports.aiUsage).values({ model: opts.model, purpose: opts.purpose, inputTokens: inTok, outputTokens: outTok, costUsd: estimateCost(opts.model, inTok, outTok).toFixed(6) });
-  return res.content.map((c) => c.type === "text" ? c.text : "").join("");
+  let r;
+  if (provider === "anthropic") {
+    client ??= new Anthropic();
+    const res = await client.messages.create({ model: opts.model, max_tokens: opts.maxTokens, system: opts.system, messages: [{ role: "user", content: opts.user }] });
+    r = { text: res.content.map((c) => c.type === "text" ? c.text : "").join(""), inTok: res.usage.input_tokens, outTok: res.usage.output_tokens };
+  } else {
+    r = await callOpenAiCompatible(provider, { ...opts, json: true });
+  }
+  await db.insert(schema_exports.aiUsage).values({ model: opts.model, purpose: opts.purpose, inputTokens: r.inTok, outputTokens: r.outTok, costUsd: estimateCost(opts.model, r.inTok, r.outTok).toFixed(6) });
+  return r.text;
 }
 function parseJsonObject(text2) {
   const start = text2.indexOf("{"), end = text2.lastIndexOf("}");
@@ -103990,7 +104021,7 @@ async function aiScore(p, v) {
 \u0423\u0447\u0438\u0442\u044B\u0432\u0430\u0439: \u043D\u0430\u0432\u044B\u043A\u0438 (35), \u0440\u0435\u043B\u0435\u0432\u0430\u043D\u0442\u043D\u043E\u0441\u0442\u044C \u043E\u043F\u044B\u0442\u0430 \u0438 \u0443\u0440\u043E\u0432\u0435\u043D\u044C (25), \u043A\u0430\u0440\u044C\u0435\u0440\u043D\u044B\u0435 \u0446\u0435\u043B\u0438 (10), \u0437\u0430\u0440\u043F\u043B\u0430\u0442\u0443 (10), \u043B\u043E\u043A\u0430\u0446\u0438\u044E \u0438 \u0444\u043E\u0440\u043C\u0430\u0442 (10), \u044F\u0437\u044B\u043A\u0438 (10).
 \u041D\u0435 \u0432\u044B\u0434\u0443\u043C\u044B\u0432\u0430\u0439 \u0444\u0430\u043A\u0442\u044B \u043E \u043A\u0430\u043D\u0434\u0438\u0434\u0430\u0442\u0435. \u0428\u0430\u043D\u0441 \u043F\u0440\u043E\u0445\u043E\u0436\u0434\u0435\u043D\u0438\u044F \u043F\u0435\u0440\u0432\u0438\u0447\u043D\u043E\u0433\u043E \u043E\u0442\u0431\u043E\u0440\u0430 \u2014 \u0442\u043E\u043B\u044C\u043A\u043E \u043A\u0430\u0447\u0435\u0441\u0442\u0432\u0435\u043D\u043D\u043E (\u043D\u0438\u0437\u043A\u0438\u0439/\u0441\u0440\u0435\u0434\u043D\u0438\u0439/\u0432\u044B\u0441\u043E\u043A\u0438\u0439/\u043D\u0435\u0434\u043E\u0441\u0442\u0430\u0442\u043E\u0447\u043D\u043E \u0434\u0430\u043D\u043D\u044B\u0445), \u0431\u0435\u0437 \u043F\u0440\u043E\u0446\u0435\u043D\u0442\u043E\u0432.
 \u041E\u0442\u0432\u0435\u0442\u044C \u0422\u041E\u041B\u042C\u041A\u041E JSON: {"score":int,"summary":string,"matched":[string],"missing":[string],"critical":[string],"risks":[string],"breakdown":{"skills":int,"experience":int,"goals":int,"salary":int,"location":int,"languages":int},"screeningChance":string}. \u041F\u0438\u0448\u0438 \u043F\u043E-\u0440\u0443\u0441\u0441\u043A\u0438, \u043A\u0440\u0430\u0442\u043A\u043E.`;
-  const text2 = await callClaude({ model: MODEL_FAST, system, user: `<profile>${profileDigest(p)}</profile>
+  const text2 = await callClaude({ model: modelFast(), system, user: `<profile>${profileDigest(p)}</profile>
 ${vacancyDigest(v)}`, maxTokens: 700, purpose: "score" });
   const j = parseJsonObject(text2);
   const score = Math.max(0, Math.min(100, Math.round(Number(j.score) || 0)));
@@ -104005,7 +104036,7 @@ async function aiMaterials(p, v, resumeText) {
 \u0421\u0422\u0420\u041E\u0413\u041E: \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0439 \u0442\u043E\u043B\u044C\u043A\u043E \u0444\u0430\u043A\u0442\u044B \u0438\u0437 \u043F\u0440\u043E\u0444\u0438\u043B\u044F \u0438 \u0440\u0435\u0437\u044E\u043C\u0435. \u0417\u0430\u043F\u0440\u0435\u0449\u0435\u043D\u043E \u0432\u044B\u0434\u0443\u043C\u044B\u0432\u0430\u0442\u044C \u043E\u043F\u044B\u0442, \u043F\u0440\u043E\u0435\u043A\u0442\u044B, \u0446\u0438\u0444\u0440\u044B, \u043D\u0430\u0432\u044B\u043A\u0438, \u043E\u0431\u0440\u0430\u0437\u043E\u0432\u0430\u043D\u0438\u0435, \u0441\u0435\u0440\u0442\u0438\u0444\u0438\u043A\u0430\u0442\u044B. \u0415\u0441\u043B\u0438 \u0447\u0435\u0433\u043E-\u0442\u043E \u043D\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u2014 \u043D\u0435 \u0443\u043F\u043E\u043C\u0438\u043D\u0430\u0439 \u044D\u0442\u043E, \u0430 \u043D\u0435 \u043F\u0440\u0438\u0434\u0443\u043C\u044B\u0432\u0430\u0439.
 \u042F\u0437\u044B\u043A \u043C\u0430\u0442\u0435\u0440\u0438\u0430\u043B\u043E\u0432 = \u044F\u0437\u044B\u043A \u0432\u0430\u043A\u0430\u043D\u0441\u0438\u0438 (\u0440\u0443\u0441\u0441\u043A\u0438\u0439 \u0438\u043B\u0438 \u0430\u043D\u0433\u043B\u0438\u0439\u0441\u043A\u0438\u0439).
 \u041E\u0442\u0432\u0435\u0442\u044C \u0422\u041E\u041B\u042C\u041A\u041E JSON: {"coverLetter":string (150\u2013250 \u0441\u043B\u043E\u0432),"recruiterMessage":string (\u0434\u043E 400 \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432),"fitSummary":string (2\u20133 \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u044F),"highlights":[string] (3\u20135 \u0440\u0435\u0430\u043B\u044C\u043D\u044B\u0445 \u0434\u043E\u0441\u0442\u0438\u0436\u0435\u043D\u0438\u0439/\u0444\u0430\u043A\u0442\u043E\u0432 \u0438\u0437 \u043F\u0440\u043E\u0444\u0438\u043B\u044F),"qa":[{"q":string,"a":string}] (3\u20134 \u0442\u0438\u043F\u043E\u0432\u044B\u0445 \u0432\u043E\u043F\u0440\u043E\u0441\u0430 \u0440\u0430\u0431\u043E\u0442\u043E\u0434\u0430\u0442\u0435\u043B\u044F \u0441 \u043E\u0442\u0432\u0435\u0442\u0430\u043C\u0438 \u043D\u0430 \u043E\u0441\u043D\u043E\u0432\u0435 \u043F\u0440\u043E\u0444\u0438\u043B\u044F),"resumeTailored":string (\u0430\u0434\u0430\u043F\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u044B\u0439 \u0440\u0430\u0437\u0434\u0435\u043B \xAB\u041E \u0441\u0435\u0431\u0435\xBB + \u043F\u0435\u0440\u0435\u0447\u0435\u043D\u044C \u0440\u0435\u043B\u0435\u0432\u0430\u043D\u0442\u043D\u043E\u0433\u043E \u043E\u043F\u044B\u0442\u0430, \u0431\u0435\u0437 \u043D\u043E\u0432\u044B\u0445 \u0444\u0430\u043A\u0442\u043E\u0432)}`;
-  const text2 = await callClaude({ model: MODEL_SMART, system, user: `<profile>${profileDigest(p)}</profile>
+  const text2 = await callClaude({ model: modelSmart(), system, user: `<profile>${profileDigest(p)}</profile>
 <resume>${resumeText.slice(0, 6e3)}</resume>
 ${vacancyDigest(v)}`, maxTokens: 2500, purpose: "materials" });
   const j = parseJsonObject(text2);
@@ -104018,7 +104049,7 @@ ${vacancyDigest(v)}`, maxTokens: 2500, purpose: "materials" });
     resumeTailored: String(j.resumeTailored ?? "")
   };
 }
-var PRICES, MODEL_FAST, MODEL_SMART, AiUnavailable, client, UNTRUSTED;
+var PRICES, DEFAULT_MODELS, prov, modelFast, modelSmart, AiUnavailable, client, UNTRUSTED;
 var init_ai = __esm({
   "src/core/ai.ts"() {
     "use strict";
@@ -104029,10 +104060,19 @@ var init_ai = __esm({
       "claude-haiku-5-5": [0.1, 0.5],
       "claude-sonnet-5-5": [2, 10],
       "claude-sonnet-5": [2, 10],
-      "claude-haiku-4-5": [1, 5]
+      "claude-haiku-4-5": [1, 5],
+      "gpt-6-luna": [0.1, 0.5],
+      "gpt-6.1-sol": [2, 10],
+      "gpt-6-astra": [10, 50]
     };
-    MODEL_FAST = process.env.AI_MODEL_FAST || "claude-haiku-5-5";
-    MODEL_SMART = process.env.AI_MODEL_SMART || "claude-sonnet-5-5";
+    DEFAULT_MODELS = {
+      anthropic: ["claude-haiku-5-5", "claude-sonnet-5-5"],
+      openai: ["gpt-6-luna", "gpt-6.1-sol"],
+      openrouter: ["openai/gpt-6-luna", "openai/gpt-6.1-sol"]
+    };
+    prov = () => aiProvider() ?? "anthropic";
+    modelFast = () => process.env.AI_MODEL_FAST || DEFAULT_MODELS[prov()][0];
+    modelSmart = () => process.env.AI_MODEL_SMART || DEFAULT_MODELS[prov()][1];
     AiUnavailable = class extends Error {
     };
     client = null;
@@ -112250,7 +112290,7 @@ async function main() {
     console.error(`\u041E\u0428\u0418\u0411\u041A\u0410: \u0432 DATABASE_URL \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u0430\u0434\u0440\u0435\u0441 postgresql://\u2026 (\u0434\u043B\u0438\u043D\u0430 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F: ${process.env.DATABASE_URL.length} \u0441\u0438\u043C\u0432.). \u0412\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u0430\u0434\u0440\u0435\u0441 \u0431\u0430\u0437\u044B \u0438\u0437 Vercel/Neon \u0437\u0430\u043D\u043E\u0432\u043E.`);
     process.exit(1);
   }
-  console.log("\u0421\u0435\u043A\u0440\u0435\u0442\u044B \u043D\u0430 \u043C\u0435\u0441\u0442\u0435:", ["DATABASE_URL", "APP_SECRET", "ANTHROPIC_API_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"].map((k) => `${k}=${process.env[k] ? "\u0435\u0441\u0442\u044C" : "\u043D\u0435\u0442"}`).join(", "));
+  console.log("\u0421\u0435\u043A\u0440\u0435\u0442\u044B \u043D\u0430 \u043C\u0435\u0441\u0442\u0435:", ["DATABASE_URL", "APP_SECRET", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"].map((k) => `${k}=${process.env[k] ? "\u0435\u0441\u0442\u044C" : "\u043D\u0435\u0442"}`).join(", "));
   const pool = getPool();
   try {
     await pool.query("select 1");

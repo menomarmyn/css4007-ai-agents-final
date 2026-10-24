@@ -1,6 +1,6 @@
 import { ADAPTERS } from "@/sources/registry";
 import { getSettings } from "@/core/state";
-import { aiConfigured, monthSpendUsd, MODEL_FAST, MODEL_SMART } from "@/core/ai";
+import { aiConfigured, aiProvider, monthSpendUsd, modelFast, modelSmart } from "@/core/ai";
 import { pushConfigured } from "@/core/notify";
 import { saveSettings } from "@/app/actions";
 import { PageHeader } from "@/components/ui";
@@ -43,7 +43,7 @@ export default async function SettingsPage() {
 
         <div className="card space-y-3">
           <div className="h2">AI</div>
-          <p className="text-sm">{aiConfigured() ? <>Ключ подключён. Модели: <code>{MODEL_FAST}</code> (оценка), <code>{MODEL_SMART}</code> (письма). Потрачено в этом месяце: <b>${spend.toFixed(3)}</b>.</> : <span className="text-warn">ANTHROPIC_API_KEY не задан — работает бесплатная базовая оценка и шаблонные письма.</span>}</p>
+          <p className="text-sm">{aiConfigured() ? <>Подключён: <b>{aiProvider()}</b>. Модели: <code>{modelFast()}</code> (оценка), <code>{modelSmart()}</code> (письма). Потрачено в этом месяце: <b>${spend.toFixed(3)}</b>.</> : <span className="text-warn">AI-ключ не задан (ANTHROPIC_API_KEY, OPENAI_API_KEY или OPENROUTER_API_KEY) — работает бесплатная базовая оценка и шаблонные письма.</span>}</p>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="aiEnabled" defaultChecked={s.aiEnabled} />Использовать AI</label>
           <div className="max-w-xs"><N name="aiMonthlyBudgetUsd" label="Месячный бюджет AI, $" v={s.aiMonthlyBudgetUsd} hint="При достижении AI-запросы останавливаются." /></div>
         </div>

@@ -156,3 +156,26 @@ describe("database url cleanup", () => {
     expect(cleanDatabaseUrl(`# Recommended\nDATABASE_URL=${u}\n\nDATABASE_URL_UNPOOLED=postgresql://other`)).toBe(want);
   });
 });
+
+describe("OpenAI-compatible provider", () => {
+  it("sends chat completion request and parses usage", async () => {
+    process.env.OPENAI_API_KEY = "test-key";
+    const { callOpenAiCompatible } = await import("@/core/ai");
+    let sent: { url: string; body: Record<string, unknown>; auth: string } | null = null;
+    const fake = (async (url: string, init: RequestInit) => {
+      sent = { url, body: JSON.parse(String(init.body)), auth: (init.headers as Record<string, string>).Authorization };
+      return new Response(JSON.stringify({ choices: [{ message: { content: '{"score":70}' } }], usage: { prompt_tokens: 100, completion_tokens: 20 } }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = await callOpenAiCompatible("openai", { model: "gpt-6-luna", system: "s", user: "u JSON", maxTokens: 100, json: true }, fake);
+    expect(r).toEqual({ text: '{"score":70}', inTok: 100, outTok: 20 });
+    expect(sent!.url).toBe("https://api.openai.com/v1/chat/completions");
+    expect(sent!.auth).toBe("Bearer test-key");
+    expect(sent!.body).toMatchObject({ model: "gpt-6-luna", response_format: { type: "json_object" }, max_completion_tokens: 300 });
+    delete process.env.OPENAI_API_KEY;
+  });
+  it("maps a bad key to AiUnavailable (falls back to free mode)", async () => {
+    const { callOpenAiCompatible, AiUnavailable } = await import("@/core/ai");
+    const fake = (async () => new Response(JSON.stringify({ error: { message: "Incorrect API key" } }), { status: 401 })) as unknown as typeof fetch;
+    await expect(callOpenAiCompatible("openrouter", { model: "m", system: "s", user: "u", maxTokens: 10, json: true }, fake)).rejects.toBeInstanceOf(AiUnavailable);
+  });
+});

@@ -28,7 +28,7 @@ async function main() {
   if (missing.length) { console.error(`ОШИБКА: не заданы секреты GitHub: ${missing.join(", ")} (Settings → Secrets and variables → Actions)`); process.exit(1); }
   if ((process.env.APP_SECRET ?? "").length < 32) { console.error("ОШИБКА: APP_SECRET короче 32 символов — проверьте, что значение вставлено полностью"); process.exit(1); }
   if (!/^postgres(ql)?:\/\//.test(cleanDatabaseUrl(process.env.DATABASE_URL) ?? "")) { console.error(`ОШИБКА: в DATABASE_URL не найден адрес postgresql://… (длина значения: ${process.env.DATABASE_URL!.length} симв.). Вставьте адрес базы из Vercel/Neon заново.`); process.exit(1); }
-  console.log("Секреты на месте:", ["DATABASE_URL", "APP_SECRET", "ANTHROPIC_API_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"].map((k) => `${k}=${process.env[k] ? "есть" : "нет"}`).join(", "));
+  console.log("Секреты на месте:", ["DATABASE_URL", "APP_SECRET", "OPENAI_API_KEY", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"].map((k) => `${k}=${process.env[k] ? "есть" : "нет"}`).join(", "));
   const pool = getPool();
   try {
     await pool.query("select 1");
