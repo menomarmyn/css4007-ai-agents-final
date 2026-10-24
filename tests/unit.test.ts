@@ -7,6 +7,7 @@ import { mapHHItem } from "@/sources/hh";
 import { mapGreenhouse, mapLever, mapAshby } from "@/sources/ats";
 import { mapRemotive, mapJooble } from "@/sources/boards";
 import { linkedinSearchUrls } from "@/sources/linkedin";
+import { cleanDatabaseUrl } from "@/lib/dburl";
 import { decrypt, encrypt, hashPassword, redact, verifyPassword } from "@/lib/crypto";
 
 beforeAll(() => { process.env.APP_SECRET ??= "x".repeat(40); });
@@ -143,5 +144,15 @@ describe("security helpers", () => {
     expect(redact("Authorization: Bearer abc.def")).not.toContain("abc.def");
     expect(redact('{"access_token":"xyz"}')).not.toContain("xyz");
     expect(redact("https://jooble.org/api/1234-abcd")).not.toContain("1234-abcd");
+  });
+});
+
+describe("database url cleanup", () => {
+  it("accepts pasted variants", () => {
+    const u = "postgresql://a:b@h-pooler.x.neon.tech/db?channel_binding=require&sslmode=require";
+    const want = "postgresql://a:b@h-pooler.x.neon.tech/db?sslmode=require";
+    expect(cleanDatabaseUrl(u)).toBe(want);
+    expect(cleanDatabaseUrl(`DATABASE_URL="${u}"`)).toBe(want);
+    expect(cleanDatabaseUrl(`# Recommended\nDATABASE_URL=${u}\n\nDATABASE_URL_UNPOOLED=postgresql://other`)).toBe(want);
   });
 });

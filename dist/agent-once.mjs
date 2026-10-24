@@ -14039,13 +14039,25 @@ var init_schema2 = __esm({
   }
 });
 
+// src/lib/dburl.ts
+function cleanDatabaseUrl(raw) {
+  if (!raw) return raw;
+  const m = raw.match(/postgres(?:ql)?:\/\/[^\s"'`]+/);
+  if (!m) return raw.trim();
+  return m[0].replace(/([?&])channel_binding=[^&]*&?/, "$1").replace(/[?&]$/, "");
+}
+var init_dburl = __esm({
+  "src/lib/dburl.ts"() {
+    "use strict";
+  }
+});
+
 // src/db/index.ts
 function getPool() {
   if (!g.__pool) {
-    const url = process.env.DATABASE_URL;
+    const url = cleanDatabaseUrl(process.env.DATABASE_URL);
     if (!url) throw new Error("DATABASE_URL is not set");
-    const clean = url.trim().replace(/([?&])channel_binding=[^&]*&?/, "$1").replace(/[?&]$/, "");
-    g.__pool = new Pool({ connectionString: clean, max: Number(process.env.DB_POOL_MAX ?? 5), connectionTimeoutMillis: 15e3 });
+    g.__pool = new Pool({ connectionString: url, max: Number(process.env.DB_POOL_MAX ?? 5), connectionTimeoutMillis: 15e3 });
   }
   return g.__pool;
 }
@@ -14056,6 +14068,7 @@ var init_db2 = __esm({
     init_node_postgres();
     init_esm();
     init_schema2();
+    init_dburl();
     g = globalThis;
     db = new Proxy({}, {
       get(_t, prop) {
@@ -112212,6 +112225,7 @@ async function migrate(db2, config) {
 init_db2();
 init_log();
 init_jobs();
+init_dburl();
 process.env.JOB_MODE = "inline";
 var LOCK_ID = 727001;
 if (process.env.GITHUB_ACTIONS) {
@@ -112232,8 +112246,8 @@ async function main() {
     console.error("\u041E\u0428\u0418\u0411\u041A\u0410: APP_SECRET \u043A\u043E\u0440\u043E\u0447\u0435 32 \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432 \u2014 \u043F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435, \u0447\u0442\u043E \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435 \u0432\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u043E \u043F\u043E\u043B\u043D\u043E\u0441\u0442\u044C\u044E");
     process.exit(1);
   }
-  if (!/^postgres(ql)?:\/\//.test(process.env.DATABASE_URL.trim())) {
-    console.error("\u041E\u0428\u0418\u0411\u041A\u0410: DATABASE_URL \u0434\u043E\u043B\u0436\u0435\u043D \u043D\u0430\u0447\u0438\u043D\u0430\u0442\u044C\u0441\u044F \u0441 postgresql:// (\u0431\u0435\u0437 'DATABASE_URL=' \u0438 \u043A\u0430\u0432\u044B\u0447\u0435\u043A)");
+  if (!/^postgres(ql)?:\/\//.test(cleanDatabaseUrl(process.env.DATABASE_URL) ?? "")) {
+    console.error(`\u041E\u0428\u0418\u0411\u041A\u0410: \u0432 DATABASE_URL \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u0430\u0434\u0440\u0435\u0441 postgresql://\u2026 (\u0434\u043B\u0438\u043D\u0430 \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u044F: ${process.env.DATABASE_URL.length} \u0441\u0438\u043C\u0432.). \u0412\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u0430\u0434\u0440\u0435\u0441 \u0431\u0430\u0437\u044B \u0438\u0437 Vercel/Neon \u0437\u0430\u043D\u043E\u0432\u043E.`);
     process.exit(1);
   }
   console.log("\u0421\u0435\u043A\u0440\u0435\u0442\u044B \u043D\u0430 \u043C\u0435\u0441\u0442\u0435:", ["DATABASE_URL", "APP_SECRET", "ANTHROPIC_API_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"].map((k) => `${k}=${process.env[k] ? "\u0435\u0441\u0442\u044C" : "\u043D\u0435\u0442"}`).join(", "));
