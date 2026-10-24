@@ -36,6 +36,11 @@ export function verifyPassword(pw: string, stored: string): boolean {
   return timingSafeEqual(expected, actual);
 }
 
+export function safeEqual(a: string, b: string): boolean {
+  const ha = createHash("sha256").update(a).digest(), hb = createHash("sha256").update(b).digest();
+  return timingSafeEqual(ha, hb);
+}
+
 /** Remove things that look like secrets from text before logging / notifying. */
 export function redact(s: string): string {
   return s

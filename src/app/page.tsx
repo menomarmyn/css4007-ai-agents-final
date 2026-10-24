@@ -5,6 +5,8 @@ import { getSettings, ensureSources } from "@/core/state";
 import { monthSpendUsd, aiConfigured } from "@/core/ai";
 import { runSearchNow, setPaused, resolveErrors } from "./actions";
 import { ActionButton } from "@/components/action-button";
+import { workerAliveSince } from "@/lib/heartbeat";
+import { inlineJobs } from "@/core/queue";
 import { PageHeader, Stat, fmtDate } from "@/components/ui";
 import { Play, Pause, Search, Inbox, MessageSquare } from "lucide-react";
 
@@ -31,7 +33,7 @@ export default async function Dashboard() {
   ]);
   void since;
   const enabled = sources.filter((x) => x.enabled);
-  const workerAlive = hb?.t ? Date.now() - new Date(hb.t).getTime() < 3 * 60000 : false;
+  const workerAlive = workerAliveSince(hb?.t);
   const tz = s.timezone;
 
   return (
@@ -75,6 +77,8 @@ export default async function Dashboard() {
             <div className="flex justify-between gap-2"><dt className="text-muted">Последний успешный поиск</dt><dd>{fmtDate(s.lastSuccessfulSearchAt, tz)}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-muted">Следующий поиск</dt><dd>{s.agentPaused ? "на паузе" : fmtDate(s.nextSearchAt, tz)}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-muted">Интервал</dt><dd>{s.searchIntervalMinutes} мин</dd></div>
+            {inlineJobs() && <div className="flex justify-between gap-2"><dt className="text-muted">Фоновый агент</dt><dd>запуск каждые ~30 мин</dd></div>}
+            <div className="flex justify-between gap-2"><dt className="text-muted">Последний запуск агента</dt><dd>{fmtDate(hb?.t, tz)}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-muted">Активных источников</dt><dd>{enabled.length}</dd></div>
             <div className="flex justify-between gap-2"><dt className="text-muted">Режим подачи</dt><dd>{{ manual: "Ручной", confirm: "С подтверждением", auto: "Автоматический" }[s.applyMode]}</dd></div>
           </dl>

@@ -8,7 +8,7 @@ import { aiConfigured, aiScore, AiUnavailable } from "./ai";
 import { createApplication } from "./applications";
 import { fingerprint, normalizeTitle, normalizeUrl, tokens } from "./normalize";
 import { notify } from "./notify";
-import { enqueue, Q } from "./queue";
+import { dispatch as enqueue, Q } from "./queue";
 import { heuristicScore, isExcluded } from "./scoring";
 import { ensureSources, getProfile, getSettings, readSecret, updateSettings } from "./state";
 

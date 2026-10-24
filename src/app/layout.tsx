@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f6f7f9" }, { media: "(prefers-color-scheme: dark)", color: "#0b0f17" }] };
 export const dynamic = "force-dynamic";
+export const maxDuration = 120;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const authed = await verifySessionToken((await cookies()).get(SESSION_COOKIE)?.value);

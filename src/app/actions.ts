@@ -10,7 +10,7 @@ import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 import { logActivity } from "@/lib/log";
 import { getAdapter } from "@/sources/registry";
 import { asList } from "@/sources/util";
-import { enqueue, Q } from "@/core/queue";
+import { dispatch as enqueue, inlineJobs, Q } from "@/core/queue";
 import { getSettings, readSecret, updateSettings, writeSecret, ensureSources, getProfile } from "@/core/state";
 import { createApplication, setStatus, bulkApprove, prepareMaterials } from "@/core/applications";
 import { importManual, scoreVacancy, rescoreAllHeuristic } from "@/core/pipeline";
@@ -30,7 +30,7 @@ const int = (f: FormData, k: string) => { const v = str(f, k); if (!v) return nu
 export async function runSearchNow() {
   await guard();
   await enqueue(Q.search, { trigger: "manual" }, { singletonKey: "search", retryLimit: 0 });
-  await logActivity("agent", "Поиск запущен вручную");
+  await logActivity("agent", inlineJobs() ? "Поиск запрошен вручную — начнётся при ближайшем запуске фонового агента" : "Поиск запущен вручную");
   refresh();
 }
 export async function setPaused(paused: boolean) {

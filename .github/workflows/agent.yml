@@ -1,0 +1,38 @@
+# Free 24/7 background agent: runs every 30 minutes on GitHub Actions.
+# Required repository secrets: DATABASE_URL, APP_SECRET. Optional: ANTHROPIC_API_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT.
+name: agent
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Запустить поиск сейчас, даже если ещё не время"
+        type: boolean
+        default: false
+concurrency:
+  group: agent
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            dist
+            drizzle
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run agent once
+        env:
+          JOB_MODE: inline
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+        run: node dist/agent-once.mjs ${{ inputs.force && '--force' || '' }}

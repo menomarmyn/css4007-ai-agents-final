@@ -44,6 +44,14 @@ pnpm worker                   # в отдельном терминале — ф�
 
 Проверки: `pnpm typecheck`, `pnpm test` (unit + интеграционные с Postgres, нужна БД `jobagent_test`), `pnpm e2e` (браузерный сценарий против запущенного приложения).
 
+## Бесплатное развёртывание: Vercel + Neon + GitHub Actions (рекомендуется)
+
+- **Vercel** — интерфейс (переменные: `DATABASE_URL`, `APP_SECRET`, `ADMIN_PASSWORD`, `JOB_MODE=inline`, по желанию `ANTHROPIC_API_KEY`, `VAPID_*`).
+- **Neon** — PostgreSQL (бесплатно; используйте строку подключения с `-pooler`, размер вычислений 0.25 CU).
+- **GitHub Actions** (`.github/workflows/agent.yml`) — фоновый агент каждые 30 минут: миграции, напоминания, поиск, AI-оценка, подготовка писем. Секреты репозитория: `DATABASE_URL`, `APP_SECRET` (тот же, что в Vercel), по желанию `ANTHROPIC_API_KEY`, `VAPID_*`.
+- Агент запускается из готового файла `dist/agent-once.mjs` без установки зависимостей (≈1 мин на запуск, ~1500 мин/мес — в пределах бесплатных 2000 для приватного репозитория). После изменений в коде пересоберите: `pnpm bundle-worker`.
+- Запустить поиск вне расписания: GitHub → Actions → agent → Run workflow (или кнопка в приложении — тогда поиск начнётся при ближайшем запуске).
+
 ## Развёртывание на сервер (Docker Compose)
 
 1. Арендуйте VPS (Ubuntu 24.04), направьте домен (A-запись) на его IP.

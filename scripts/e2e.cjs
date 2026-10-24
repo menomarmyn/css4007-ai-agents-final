@@ -92,6 +92,7 @@ function ok(c, m) { if (!c) throw new Error("FAIL: " + m); console.log("✓ " + 
   await sleep(1000);
   await page.goto(BASE + "/");
   await page.click("text=Запустить поиск");
+  if (process.env.E2E_AGENT_CMD) { await sleep(1500); require("node:child_process").execSync(process.env.E2E_AGENT_CMD, { stdio: "inherit" }); }
   let run = false;
   for (let i = 0; i < 30 && !run; i++) { await sleep(2000); await page.goto(BASE + "/activity"); run = await page.isVisible("text=remotive:"); }
   ok(run, "search run recorded per-source status");
