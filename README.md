@@ -1,36 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Job Agent — персональный AI-агент для поиска работы
 
-## Getting Started
+Ищет вакансии в нескольких источниках, убирает дубликаты, оценивает соответствие профилю (Match Score 0–100 с объяснением), готовит сопроводительные письма и ведёт трекер откликов. Фоновый процесс работает на сервере 24/7. Интерфейс — PWA для компьютера и iPhone.
 
-First, run the development server:
+## Источники и что они реально позволяют (проверено в октябре 2026)
+
+| Источник | Поиск | Автоподача | Как подключить |
+|---|---|---|---|
+| **Почтовые подписки** (hh.kz автопоиск, LinkedIn Job Alerts) | ✅ через IMAP (только чтение) | — | Включите подписки на сайтах, укажите IMAP и пароль приложения |
+| **hh.kz API** | ✅ если есть токен приложения | ❌ API соискателя закрыт hh с 15.12.2025 | Токен с dev.hh.ru/admin (выдают после модерации) |
+| **LinkedIn** | ❌ нет публичного API, скрапинг запрещён | ❌ | Job Alerts по почте + импорт по ссылке + готовые ссылки поиска |
+| **Greenhouse / Lever / Ashby** (карьерные сайты компаний) | ✅ официальные публичные API | ❌ (нужен ключ работодателя) | Укажите идентификаторы компаний |
+| **Jooble** | ✅ | ❌ | Бесплатный ключ: jooble.org/api/about |
+| **Remotive** | ✅ (≤4 запросов/день) | ❌ | Без ключа |
+
+Поэтому сейчас **все отклики завершаются вручную**: агент готовит письмо, ответы и открывает страницу отклика, вы нажимаете «Я отправил(а)». Статус «Отправлена» никогда не ставится без подтверждения. Архитектура готова к автоподаче: если у источника появится разрешённый API, адаптеру достаточно реализовать `apply` и выставить `capabilities.apply = true`.
+
+## Архитектура
+
+- **Next.js 15 + TypeScript** — интерфейс и серверные действия (`src/app`)
+- **PostgreSQL + Drizzle** — данные (`src/db/schema.ts`, миграции в `drizzle/`)
+- **pg-boss** — очередь и расписание прямо в Postgres, без Redis (`src/core/queue.ts`)
+- **Воркер** (`src/worker/index.ts`) — отдельный процесс: поиск по расписанию, AI-оценка, подготовка писем, напоминания. Защита от параллельного поиска (singleton-очередь), повторы при временных ошибках, восстановление после перезапуска, heartbeat для мониторинга (`/api/health`).
+- **Адаптеры источников** (`src/sources/*`) — у каждого честный список возможностей; сбой одного не останавливает остальные.
+- **Оценка** — бесплатная базовая (`src/core/scoring.ts`) для всех вакансий + AI (Claude Haiku) только для перспективных (балл ≥ `AI_PREFILTER_MIN`). Письма — Claude Sonnet. Учёт расходов и месячный бюджет.
+- **Дедупликация** (`src/core/pipeline.ts`): ID источника → URL → нормализованные «должность + компания»; одна вакансия из разных источников объединяется с сохранением всех ссылок.
+
+## Стоимость
+
+- AI: оценка ~$0.0005 за вакансию (Haiku 5.5), письмо ~$0.02 (Sonnet 5.5). Типично **$1–3 в месяц**; лимит задаётся в настройках. API-ключ Anthropic оплачивается отдельно от подписки Claude. Без ключа всё работает на базовой оценке и шаблонах.
+- Хостинг: VPS 1 vCPU / 2 ГБ (например, Hetzner CX22 ≈ €4–5/мес или любой аналог) + домен. Бесплатные тарифы PaaS не подходят: «засыпают» и останавливают фоновые задачи.
+
+## Локальный запуск
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+cp .env.example .env          # заполните DATABASE_URL
+pnpm gen-keys                 # APP_SECRET и VAPID-ключи → в .env
+pnpm hash-password 'ваш-пароль'   # → ADMIN_PASSWORD_HASH в .env
+pnpm migrate
+pnpm dev                      # интерфейс на http://localhost:3000
+pnpm worker                   # в отдельном терминале — фоновый агент
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Проверки: `pnpm typecheck`, `pnpm test` (unit + интеграционные с Postgres, нужна БД `jobagent_test`), `pnpm e2e` (браузерный сценарий против запущенного приложения).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Развёртывание на сервер (Docker Compose)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Арендуйте VPS (Ubuntu 24.04), направьте домен (A-запись) на его IP.
+2. Установите Docker: `curl -fsSL https://get.docker.com | sh`.
+3. Скопируйте проект на сервер, создайте `.env` по образцу `.env.example` (включая `POSTGRES_PASSWORD` и `DOMAIN`).
+4. `docker compose up -d --build` — поднимутся БД, веб, воркер, HTTPS (Caddy) и ежедневный бэкап в `./backups` (хранится 14 дней).
+5. Проверка: `https://ваш-домен/api/health` → `"worker": true`.
 
-## Learn More
+Восстановление из бэкапа: `docker compose exec -T db pg_restore -U jobagent -d jobagent --clean < backups/jobagent-ГГГГ-ММ-ДД.dump`.
 
-To learn more about Next.js, take a look at the following resources:
+## Установка на iPhone
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Safari → откройте адрес → «Поделиться» → «На экран Домой». Запустите с экрана, войдите, в «Настройках» нажмите «Включить уведомления» (push на iOS работает только из установленного приложения, iOS 16.4+).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Безопасность
 
-## Deploy on Vercel
+Вход по паролю (scrypt), сессия — подписанный httpOnly cookie, ограничение попыток входа, проверка Origin для API, проверка сессии в каждом серверном действии. Токены и пароли источников шифруются в БД (AES-256-GCM, ключ из `APP_SECRET`), в логах и уведомлениях маскируются. Тексты вакансий и писем считаются недоверенными: AI получает инструкцию не выполнять команды из них. Секреты — только в `.env` на сервере, не в репозитории.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Пока не реализовано
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- AI-чат управления агентом (следующий этап)
+- Автоматическое чтение чатов hh/LinkedIn (нет разрешённого API для соискателя; переписка записывается вручную)
+- Живая проверка адаптеров hh API / Jooble / ATS — в среде разработки внешние сайты недоступны; маппинг проверен тестами по документированным форматам, окончательная проверка — после развёртывания

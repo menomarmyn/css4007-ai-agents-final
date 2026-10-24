@@ -1,26 +1,42 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+@theme {
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-line: #e5e7eb;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-accent: #4f46e5;
+  --color-accent-soft: #eef2ff;
+  --color-good: #059669;
+  --color-warn: #d97706;
+  --color-bad: #dc2626;
+  --font-sans: ui-sans-serif, -apple-system, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --color-bg: #0b0f17;
+    --color-surface: #121826;
+    --color-line: #1f2937;
+    --color-ink: #e5e7eb;
+    --color-muted: #94a3b8;
+    --color-accent: #818cf8;
+    --color-accent-soft: #1e1b4b;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+html, body { background: var(--color-bg); color: var(--color-ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-surface p-4 sm:p-5; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition disabled:opacity-50 cursor-pointer border-line bg-surface hover:border-muted/50; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition disabled:opacity-50 cursor-pointer border-accent bg-accent text-white hover:opacity-90; }
+  .btn-danger { @apply inline-flex items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-sm font-medium transition disabled:opacity-50 cursor-pointer border-bad/40 bg-surface text-bad; }
+  .input { @apply w-full rounded-xl border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent; }
+  .label { @apply mb-1 block text-xs font-medium text-muted; }
+  .badge { @apply inline-flex items-center rounded-full border border-line px-2 py-0.5 text-xs text-muted; }
+  .h1 { @apply text-xl font-semibold tracking-tight sm:text-2xl; }
+  .h2 { @apply text-base font-semibold; }
 }
