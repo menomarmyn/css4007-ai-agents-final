@@ -6,6 +6,8 @@ import { saveSettings } from "@/app/actions";
 import { PageHeader } from "@/components/ui";
 import { PushSetup } from "@/components/push-setup";
 import { LogoutButton } from "@/components/logout";
+import Link from "next/link";
+import { User, Plug, Bell, ChevronRight } from "lucide-react";
 
 const CATS: [string, string][] = [["match", "Подходящие вакансии"], ["approval", "Заявки на одобрение"], ["submitted", "Отправленные заявки"], ["reply", "Ответы работодателей"], ["interview", "Собеседования"], ["manual", "Нужно ручное действие"], ["integration", "Сбои интеграций"], ["error", "Критические ошибки"], ["reminder", "Напоминания"]];
 
@@ -18,6 +20,12 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-4">
       <PageHeader title="Настройки" actions={<LogoutButton />} />
+      <nav className="overflow-hidden rounded-2xl border border-line bg-surface md:hidden">
+        {[["/profile", "Профиль и резюме", User], ["/sources", "Источники вакансий", Plug], ["/activity", "События и аналитика", Bell]].map(([href, label, Icon]) => {
+          const I = Icon as typeof User;
+          return <Link key={href as string} href={href as string} className="flex items-center gap-3 border-b border-line px-4 py-3.5 text-[15px] font-medium last:border-0 active:bg-sunken"><I size={19} className="text-accent" />{label as string}<ChevronRight size={18} className="ml-auto text-muted" /></Link>;
+        })}
+      </nav>
       <form action={saveSettings} className="space-y-4">
         <div className="card space-y-3">
           <div className="h2">Режим подачи откликов</div>

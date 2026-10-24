@@ -35,15 +35,17 @@ export function QueueList({ pending, manual, applyMode }: { pending: QueueItem[]
         <section>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <h2 className="h2">Ожидают решения ({pending.length})</h2>
-            <label className="ml-auto flex items-center gap-2 text-sm"><input type="checkbox" checked={sel.length === pending.length} onChange={(e) => setSel(e.target.checked ? pending.map((p) => p.id) : [])} />Выбрать все</label>
-            <button className="btn-primary" disabled={!sel.length || pend} onClick={bulk}>Одобрить выбранные ({sel.length})</button>
+            <label className="ml-auto flex min-h-10 items-center gap-2 text-sm text-muted"><input type="checkbox" className="h-4 w-4 accent-[var(--color-accent)]" checked={sel.length === pending.length} onChange={(e) => setSel(e.target.checked ? pending.map((p) => p.id) : [])} />Выбрать все</label>
           </div>
           <div className="space-y-3">{pending.map((i) => (
-            <div key={i.id} className="flex gap-2">
-              <input type="checkbox" className="mt-6" checked={sel.includes(i.id)} onChange={(e) => setSel(e.target.checked ? [...sel, i.id] : sel.filter((x) => x !== i.id))} />
-              <div className="min-w-0 flex-1"><Card item={i} applyMode={applyMode} /></div>
-            </div>
+            <Card key={i.id} item={i} applyMode={applyMode} selected={sel.includes(i.id)} onSelect={(on) => setSel(on ? [...sel, i.id] : sel.filter((x) => x !== i.id))} />
           ))}</div>
+          {sel.length > 0 && (
+            <div className="fixed inset-x-3 bottom-[calc(max(.75rem,env(safe-area-inset-bottom))+76px)] z-20 flex items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-3 text-bg shadow-xl md:static md:mt-3 md:bg-surface md:text-ink md:shadow-none md:border md:border-line">
+              <span className="text-sm">Выбрано: {sel.length}</span>
+              <button className="btn-primary" disabled={pend} onClick={bulk}>Одобрить выбранные</button>
+            </div>
+          )}
         </section>
       )}
     </div>
@@ -55,22 +57,24 @@ function CopyBtn({ text, label }: { text: string; label: string }) {
   return <button type="button" className="btn text-xs" onClick={async () => { await navigator.clipboard.writeText(text); setOk(true); setTimeout(() => setOk(false), 1500); }}>{ok ? <Check size={14} /> : <Copy size={14} />}{label}</button>;
 }
 
-function Card({ item: i, applyMode }: { item: QueueItem; applyMode: string }) {
+function Card({ item: i, applyMode, selected, onSelect }: { item: QueueItem; applyMode: string; selected?: boolean; onSelect?: (on: boolean) => void }) {
   const [open, setOpen] = useState(i.status === "manual_required");
   const [pend, start] = useTransition();
   const router = useRouter();
   const run = (fn: () => Promise<unknown>, ask?: string) => { if (ask && !confirm(ask)) return; start(async () => { try { await fn(); } catch (e) { alert((e as Error).message); } router.refresh(); }); };
-  const approveLabel = applyMode === "manual" ? "Одобрить" : i.canAutoSubmit ? "Одобрить и отправить" : "Одобрить → завершить вручную";
+  const approveLabel = applyMode !== "manual" && i.canAutoSubmit ? "Одобрить и отправить" : "Одобрить";
   return (
-    <div className="card">
+    <div className={`card ${selected ? "border-accent ring-1 ring-accent" : ""}`}>
       <div className="flex items-start gap-3">
         <ScoreBadge score={i.score} method={i.scoreMethod} />
         <div className="min-w-0 flex-1">
-          <Link href={`/vacancies/${i.vacancyId}`} className="font-medium hover:text-accent">{i.title}</Link>
-          <div className="text-sm text-muted">{i.company} · {i.sources.map((s) => s.label).join(", ")}</div>
+          <Link href={`/vacancies/${i.vacancyId}`} className="font-semibold leading-snug hover:text-accent">{i.title}</Link>
+          <div className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-muted"><span className="font-medium text-ink">{i.company}</span><span>{i.sources.map((s) => s.label).join(", ")}</span></div>
           {i.fitSummary && <p className="mt-2 text-sm">{i.fitSummary}</p>}
-          {i.risks.length > 0 && <ul className="mt-2 space-y-0.5 text-xs text-warn">{i.risks.slice(0, 4).map((r, n) => <li key={n}>⚠ {r}</li>)}</ul>}
+          {!i.canAutoSubmit && i.status !== "manual_required" && <p className="mt-2 text-xs text-muted">После одобрения завершите отклик на сайте — письмо будет готово к копированию.</p>}
+          {i.risks.length > 0 && <ul className="mt-2 flex flex-wrap gap-1.5">{i.risks.slice(0, 4).map((r, n) => <li key={n} className="rounded-full bg-warn/10 px-2.5 py-0.5 text-xs text-warn">{r}</li>)}</ul>}
         </div>
+        {onSelect && <label className="-m-2 p-2"><span className="sr-only">Выбрать</span><input type="checkbox" className="h-5 w-5 accent-[var(--color-accent)]" checked={!!selected} onChange={(e) => onSelect(e.target.checked)} /></label>}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         {i.status === "manual_required" ? (

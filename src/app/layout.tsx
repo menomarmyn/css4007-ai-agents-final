@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { and, eq, isNull, or, lte, sql } from "drizzle-orm";
+import "@fontsource-variable/onest";
+import "@fontsource-variable/unbounded";
 import "./globals.css";
 import { Nav } from "@/components/nav";
 import { db, schema } from "@/db";
@@ -14,7 +16,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Job Agent", statusBarStyle: "default" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f6f7f9" }, { media: "(prefers-color-scheme: dark)", color: "#0b0f17" }] };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f5f7f6" }, { media: "(prefers-color-scheme: dark)", color: "#10171d" }] };
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
@@ -34,7 +36,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {authed ? (
           <>
             <Nav queueCount={queueCount} unread={unread} />
-            <main className="mx-auto max-w-6xl px-4 pb-28 pt-[max(1.25rem,env(safe-area-inset-top))] md:ml-56 md:px-8 md:pb-10">{children}</main>
+            <div className="md:pl-60"><main className="mx-auto max-w-5xl px-4 pb-32 pt-[max(1rem,env(safe-area-inset-top))] md:px-10 md:pb-12 md:pt-8">{children}</main></div>
           </>
         ) : children}
       </body>

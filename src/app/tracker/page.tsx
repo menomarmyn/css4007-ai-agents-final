@@ -43,7 +43,7 @@ export default async function Tracker({ searchParams }: { searchParams: Promise<
               <details key={a.id} className="card" open={sp.app === a.id}>
                 <summary className="flex cursor-pointer list-none items-start gap-3">
                   <ScoreBadge score={v.score} method={v.scoreMethod} />
-                  <div className="min-w-0 flex-1"><div className="font-medium">{v.title}</div><div className="text-sm text-muted">{v.company} · обновлено {fmtDate(a.updatedAt, s.timezone)}</div></div>
+                  <div className="min-w-0 flex-1"><div className="font-semibold leading-snug">{v.title}</div><div className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-muted"><span className="font-medium text-ink">{v.company}</span><span>обновлено {fmtDate(a.updatedAt, s.timezone)}</span></div></div>
                   <span className="badge">{STATUS_LABELS[a.status]}</span>
                 </summary>
                 <div className="mt-4 space-y-4 border-t border-line pt-4 text-sm">

@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { SOURCE_LABELS, getAdapter } from "@/sources/registry";
 import { getSettings } from "@/core/state";
-import { ScoreBadge, fmtDate, fmtSalary, FORMAT_LABEL } from "@/components/ui";
+import { ScoreRing, Meta, fmtDate, fmtSalary, FORMAT_LABEL } from "@/components/ui";
 import { ActionButton } from "@/components/action-button";
 import { queueVacancy, dismissVacancy, updateVacancyText } from "@/app/actions";
 import { ExternalLink } from "lucide-react";
@@ -24,17 +24,17 @@ export default async function VacancyPage({ params }: { params: Promise<{ id: st
 
   return (
     <div className="space-y-4">
-      <Link href="/vacancies" className="text-sm text-muted">← Вакансии</Link>
+      <Link href="/vacancies" className="inline-flex items-center gap-1 pt-2 text-sm font-medium text-muted">Все вакансии</Link>
       <div className="card">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="h1">{v.title}</h1>
-            <p className="mt-1 text-sm text-muted">{[v.company, v.location, v.workFormat && FORMAT_LABEL[v.workFormat], v.employmentType].filter(Boolean).join(" · ")}</p>
-            <p className="mt-1 text-sm">Зарплата: {fmtSalary(v)}</p>
-            <p className="mt-1 text-xs text-muted">Опубликована {fmtDate(v.publishedAt, s.timezone, false)} · найдена {fmtDate(v.discoveredAt, s.timezone)}</p>
+        <div className="flex items-start gap-4">
+          <div className="min-w-0 flex-1">
+            <h1 className="display text-[22px] font-semibold leading-tight tracking-tight sm:text-[26px]">{v.title}</h1>
+            <div className="mt-1.5 font-medium">{v.company || "Компания не указана"}</div>
+            <Meta className="mt-1" items={[v.location, v.workFormat && FORMAT_LABEL[v.workFormat], v.employmentType]} />
+            <div className="mt-3 text-[15px] font-semibold">{fmtSalary(v)}</div>
+            <div className="mt-1 text-[13px] text-muted">{v.publishedAt ? `Опубликована ${fmtDate(v.publishedAt, s.timezone, false)}, найдена ${fmtDate(v.discoveredAt, s.timezone)}` : `Найдена ${fmtDate(v.discoveredAt, s.timezone)}`}</div>
           </div>
-          <div className="text-right"><div className="scale-150 origin-right"><ScoreBadge score={v.score} method={v.scoreMethod} /></div>
-            <div className="mt-3 text-xs text-muted">{v.scoreMethod === "ai" ? "Оценка AI" : v.scoreMethod ? "Базовая оценка (без AI)" : "Не оценена"}</div></div>
+          <div className="flex flex-col items-center gap-1.5"><ScoreRing score={v.score} method={v.scoreMethod} size={76} /><span className="text-[11px] text-muted">{v.scoreMethod === "ai" ? "оценка AI" : v.scoreMethod ? "базовая" : "нет оценки"}</span></div>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
           {links.map((l) => <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer" className="btn"><ExternalLink size={14} />{SOURCE_LABELS[l.source] ?? l.source}</a>)}

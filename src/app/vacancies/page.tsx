@@ -3,7 +3,7 @@ import { and, asc, desc, eq, gte, ilike, inArray, or, sql, type SQL } from "driz
 import { db, schema } from "@/db";
 import { SOURCE_LABELS } from "@/sources/registry";
 import { getSettings } from "@/core/state";
-import { PageHeader, ScoreBadge, Empty, fmtDate, fmtSalary, FORMAT_LABEL } from "@/components/ui";
+import { PageHeader, ScoreRing, Empty, Meta, fmtDate, fmtSalary, FORMAT_LABEL } from "@/components/ui";
 import { MarkSeen } from "@/components/mark-seen";
 
 type SP = Promise<Record<string, string | undefined>>;
@@ -27,29 +27,33 @@ export default async function Vacancies({ searchParams }: { searchParams: SP }) 
 
   return (
     <div>
-      <PageHeader title="Вакансии" subtitle={`${rows.length} показано`} actions={<Link href="/sources#import" className="btn">+ Добавить по ссылке</Link>} />
+      <PageHeader title="Вакансии" subtitle={`${rows.length} ${rows.length % 10 === 1 && rows.length % 100 !== 11 ? "вакансия" : "вакансий"}`} actions={<Link href="/sources#import" className="btn">Добавить по ссылке</Link>} />
       <MarkSeen ids={rows.filter((r) => !r.seen).map((r) => r.id)} />
-      <form className="card mb-4 grid gap-2 sm:grid-cols-6">
-        <input name="q" defaultValue={sp.q} placeholder="Поиск по названию/компании" className="input sm:col-span-2" />
+      <details className="group mb-4 rounded-2xl border border-line bg-surface sm:open:pb-0" open={Boolean(sp.q || sp.min || sp.format || sp.source || sp.sort)}><summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-[15px] font-medium"><span>Фильтры и сортировка</span><span className="text-[13px] text-muted group-open:hidden">{[sp.q && `«${sp.q}»`, sp.min && `от ${sp.min}`, sp.format && FORMAT_LABEL[sp.format], sp.source && (SOURCE_LABELS[sp.source] ?? sp.source)].filter(Boolean).join(", ") || "все"}</span></summary><form className="grid grid-cols-2 gap-2 border-t border-line p-4 sm:grid-cols-6">
+        <input name="q" defaultValue={sp.q} placeholder="Должность или компания" className="input col-span-2" />
         <select name="min" defaultValue={sp.min ?? ""} className="input"><option value="">Любой балл</option><option value="50">от 50</option><option value="70">от 70</option><option value={s.highMatchScore}>от {s.highMatchScore}</option></select>
         <select name="format" defaultValue={sp.format ?? ""} className="input"><option value="">Любой формат</option><option value="remote">Удалённо</option><option value="hybrid">Гибрид</option><option value="office">Офис</option></select>
         <select name="source" defaultValue={sp.source ?? ""} className="input"><option value="">Все источники</option>{Object.entries(SOURCE_LABELS).filter(([k]) => k !== "email").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
         <select name="sort" defaultValue={sp.sort ?? ""} className="input"><option value="">По релевантности</option><option value="date">По дате</option><option value="salary">По зарплате</option></select>
-        <div className="flex gap-2 sm:col-span-6"><button className="btn-primary">Применить</button><Link href="/vacancies" className="btn">Сбросить</Link><Link href={q({ status: sp.status === "dismissed" ? undefined : "dismissed" })} className="btn ml-auto">{sp.status === "dismissed" ? "Активные" : "Скрытые"}</Link></div>
-      </form>
-      {rows.length === 0 ? <Empty title="Вакансий пока нет">Настройте источники и запустите поиск на главной.</Empty> : (
-        <ul className="space-y-2">
+        <div className="col-span-2 flex gap-2 sm:col-span-6"><button className="btn-primary">Применить</button><Link href="/vacancies" className="btn">Сбросить</Link><Link href={q({ status: sp.status === "dismissed" ? undefined : "dismissed" })} className="btn ml-auto">{sp.status === "dismissed" ? "Активные" : "Скрытые"}</Link></div>
+      </form></details>
+      {rows.length === 0 ? <Empty title="Вакансий пока нет" action={<Link href="/sources" className="btn-primary">Подключить источник</Link>}>Агент добавит сюда вакансии после первого поиска. Можно и самому добавить вакансию по ссылке.</Empty> : (
+        <ul className="overflow-hidden rounded-2xl border border-line bg-surface">
           {rows.map((v) => (
-            <li key={v.id}>
-              <Link href={`/vacancies/${v.id}`} className="card flex items-start gap-3 hover:border-accent/40">
-                <ScoreBadge score={v.score} method={v.scoreMethod} />
+            <li key={v.id} className="border-b border-line last:border-0">
+              <Link href={`/vacancies/${v.id}`} className="flex items-start gap-3.5 px-4 py-3.5 transition-colors hover:bg-sunken/60 active:bg-sunken">
+                <ScoreRing score={v.score} method={v.scoreMethod} size={46} />
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2 font-medium">{v.title}{!v.seen && <span className="h-2 w-2 rounded-full bg-accent" />}</div>
-                  <div className="mt-0.5 text-sm text-muted">{[v.company, v.location, v.workFormat && FORMAT_LABEL[v.workFormat], fmtSalary(v)].filter(Boolean).join(" · ")}</div>
+                  <div className="flex items-start gap-2">
+                    <span className="line-clamp-2 font-semibold leading-snug">{v.title}</span>
+                    {!v.seen && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-accent" aria-label="новая" />}
+                  </div>
+                  <div className="mt-0.5 truncate text-sm">{v.company || "Компания не указана"}</div>
+                  <Meta className="mt-1" items={[v.location, v.workFormat && FORMAT_LABEL[v.workFormat], fmtSalary(v)]} />
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {links.filter((l) => l.vacancyId === v.id).map((l) => <span key={l.id} className="badge">{SOURCE_LABELS[l.source] ?? l.source}</span>)}
-                    {appBy.get(v.id) && <span className="badge border-accent/40 text-accent">в работе</span>}
-                    <span className="badge">{fmtDate(v.publishedAt ?? v.discoveredAt, s.timezone, false)}</span>
+                    {appBy.get(v.id) && <span className="badge bg-accent-soft text-accent">в работе</span>}
+                    <span className="badge bg-transparent px-0">{fmtDate(v.publishedAt ?? v.discoveredAt, s.timezone, false)}</span>
                   </div>
                 </div>
               </Link>

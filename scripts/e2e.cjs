@@ -27,7 +27,7 @@ function ok(c, m) { if (!c) throw new Error("FAIL: " + m); console.log("✓ " + 
   await page.fill("input[name=password]", PW);
   await page.click("button");
   await page.waitForURL(BASE + "/");
-  ok(await page.isVisible("h1:has-text(\"Главная\")"), "login works, dashboard renders");
+  ok(await page.isVisible("[aria-label='Воронка поиска']"), "login works, dashboard renders");
   await shot("01-dashboard-empty");
 
   // Profile
@@ -75,7 +75,7 @@ function ok(c, m) { if (!c) throw new Error("FAIL: " + m); console.log("✓ " + 
   }
   ok(ready, "worker prepared a cover letter in the approval queue");
   await shot("04-queue");
-  await page.click("button:has-text('Одобрить →')");
+  await page.click("button:text-is('Одобрить')");
   let manual = false;
   for (let i = 0; i < 20 && !manual; i++) { await sleep(1500); await page.goto(BASE + "/queue"); manual = await page.isVisible("text=Завершите вручную"); }
   ok(manual, "LinkedIn application honestly ends in 'manual completion' (no fake submit)");
@@ -94,14 +94,14 @@ function ok(c, m) { if (!c) throw new Error("FAIL: " + m); console.log("✓ " + 
   await page.locator("details:has-text('Remotive') button:has-text('Сохранить')").click();
   await sleep(1000);
   await page.goto(BASE + "/");
-  await page.click("text=Запустить поиск");
+  await page.click("button:has-text('Найти сейчас')");
   if (process.env.E2E_AGENT_CMD) { await sleep(1500); require("node:child_process").execSync(process.env.E2E_AGENT_CMD, { stdio: "inherit" }); }
   let run = false;
   for (let i = 0; i < 30 && !run; i++) { await sleep(2000); await page.goto(BASE + "/activity"); run = await page.isVisible("text=remotive:"); }
   ok(run, "search run recorded per-source status");
   await shot("07-activity");
   await page.goto(BASE + "/");
-  ok(await page.isVisible("text=Агент работает") || await page.isVisible("text=Требует внимания"), "dashboard still healthy after source failure");
+  ok(await page.isVisible("text=Требует внимания"), "dashboard still healthy after source failure");
   await shot("08-dashboard");
 
   await page.setViewportSize({ width: 1280, height: 900 });
