@@ -13,9 +13,21 @@ import { handlers, tick } from "@/core/jobs";
 const LOCK_ID = 727001;
 
 async function main() {
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
+  const missing = ["DATABASE_URL", "APP_SECRET"].filter((k) => !process.env[k]);
+  if (missing.length) { console.error(`ОШИБКА: не заданы секреты GitHub: ${missing.join(", ")} (Settings → Secrets and variables → Actions)`); process.exit(1); }
+  if ((process.env.APP_SECRET ?? "").length < 32) { console.error("ОШИБКА: APP_SECRET короче 32 символов — проверьте, что значение вставлено полностью"); process.exit(1); }
+  if (!/^postgres(ql)?:\/\//.test(process.env.DATABASE_URL!.trim())) { console.error("ОШИБКА: DATABASE_URL должен начинаться с postgresql:// (без 'DATABASE_URL=' и кавычек)"); process.exit(1); }
+  console.log("Секреты на месте:", ["DATABASE_URL", "APP_SECRET", "ANTHROPIC_API_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"].map((k) => `${k}=${process.env[k] ? "есть" : "нет"}`).join(", "));
   const pool = getPool();
+  try {
+    await pool.query("select 1");
+    console.log("Подключение к базе: OK");
+  } catch (e) {
+    console.error(`ОШИБКА подключения к базе: ${(e as Error).message}`);
+    process.exit(1);
+  }
   await migrate(drizzle(pool), { migrationsFolder: process.env.MIGRATIONS_DIR || "./drizzle" });
+  console.log("Миграции применены");
   await pool.query("insert into profile (id) values (1) on conflict do nothing");
   await pool.query("insert into settings (id) values (1) on conflict do nothing");
 
@@ -28,7 +40,8 @@ async function main() {
     if (due || process.argv.includes("--force")) await handlers.search({ trigger: process.argv.includes("--force") ? "manual" : "schedule" });
     else console.log("search not due yet");
   } catch (e) {
-    await logActivity("worker", `Запуск агента завершился ошибкой: ${(e as Error).message}`, "error");
+    console.error("ОШИБКА во время работы агента:", (e as Error).stack ?? e);
+    await logActivity("worker", `Запуск агента завершился ошибкой: ${(e as Error).message}`, "error").catch(() => undefined);
     process.exitCode = 1;
   } finally {
     await lock.query("select pg_advisory_unlock($1)", [LOCK_ID]).catch(() => undefined);
@@ -37,4 +50,4 @@ async function main() {
   }
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => { console.error("ОШИБКА:", (e as Error).stack ?? e); process.exit(1); });

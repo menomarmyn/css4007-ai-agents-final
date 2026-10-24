@@ -14044,7 +14044,8 @@ function getPool() {
   if (!g.__pool) {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error("DATABASE_URL is not set");
-    g.__pool = new Pool({ connectionString: url, max: Number(process.env.DB_POOL_MAX ?? 5) });
+    const clean = url.trim().replace(/([?&])channel_binding=[^&]*&?/, "$1").replace(/[?&]$/, "");
+    g.__pool = new Pool({ connectionString: clean, max: Number(process.env.DB_POOL_MAX ?? 5), connectionTimeoutMillis: 15e3 });
   }
   return g.__pool;
 }
@@ -112214,9 +112215,30 @@ init_jobs();
 process.env.JOB_MODE = "inline";
 var LOCK_ID = 727001;
 async function main() {
-  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not set");
+  const missing = ["DATABASE_URL", "APP_SECRET"].filter((k) => !process.env[k]);
+  if (missing.length) {
+    console.error(`\u041E\u0428\u0418\u0411\u041A\u0410: \u043D\u0435 \u0437\u0430\u0434\u0430\u043D\u044B \u0441\u0435\u043A\u0440\u0435\u0442\u044B GitHub: ${missing.join(", ")} (Settings \u2192 Secrets and variables \u2192 Actions)`);
+    process.exit(1);
+  }
+  if ((process.env.APP_SECRET ?? "").length < 32) {
+    console.error("\u041E\u0428\u0418\u0411\u041A\u0410: APP_SECRET \u043A\u043E\u0440\u043E\u0447\u0435 32 \u0441\u0438\u043C\u0432\u043E\u043B\u043E\u0432 \u2014 \u043F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435, \u0447\u0442\u043E \u0437\u043D\u0430\u0447\u0435\u043D\u0438\u0435 \u0432\u0441\u0442\u0430\u0432\u043B\u0435\u043D\u043E \u043F\u043E\u043B\u043D\u043E\u0441\u0442\u044C\u044E");
+    process.exit(1);
+  }
+  if (!/^postgres(ql)?:\/\//.test(process.env.DATABASE_URL.trim())) {
+    console.error("\u041E\u0428\u0418\u0411\u041A\u0410: DATABASE_URL \u0434\u043E\u043B\u0436\u0435\u043D \u043D\u0430\u0447\u0438\u043D\u0430\u0442\u044C\u0441\u044F \u0441 postgresql:// (\u0431\u0435\u0437 'DATABASE_URL=' \u0438 \u043A\u0430\u0432\u044B\u0447\u0435\u043A)");
+    process.exit(1);
+  }
+  console.log("\u0421\u0435\u043A\u0440\u0435\u0442\u044B \u043D\u0430 \u043C\u0435\u0441\u0442\u0435:", ["DATABASE_URL", "APP_SECRET", "ANTHROPIC_API_KEY", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"].map((k) => `${k}=${process.env[k] ? "\u0435\u0441\u0442\u044C" : "\u043D\u0435\u0442"}`).join(", "));
   const pool = getPool();
+  try {
+    await pool.query("select 1");
+    console.log("\u041F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u0435 \u043A \u0431\u0430\u0437\u0435: OK");
+  } catch (e) {
+    console.error(`\u041E\u0428\u0418\u0411\u041A\u0410 \u043F\u043E\u0434\u043A\u043B\u044E\u0447\u0435\u043D\u0438\u044F \u043A \u0431\u0430\u0437\u0435: ${e.message}`);
+    process.exit(1);
+  }
   await migrate(drizzle(pool), { migrationsFolder: process.env.MIGRATIONS_DIR || "./drizzle" });
+  console.log("\u041C\u0438\u0433\u0440\u0430\u0446\u0438\u0438 \u043F\u0440\u0438\u043C\u0435\u043D\u0435\u043D\u044B");
   await pool.query("insert into profile (id) values (1) on conflict do nothing");
   await pool.query("insert into settings (id) values (1) on conflict do nothing");
   const lock = await pool.connect();
@@ -112231,7 +112253,8 @@ async function main() {
     if (due || process.argv.includes("--force")) await handlers.search({ trigger: process.argv.includes("--force") ? "manual" : "schedule" });
     else console.log("search not due yet");
   } catch (e) {
-    await logActivity("worker", `\u0417\u0430\u043F\u0443\u0441\u043A \u0430\u0433\u0435\u043D\u0442\u0430 \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u043B\u0441\u044F \u043E\u0448\u0438\u0431\u043A\u043E\u0439: ${e.message}`, "error");
+    console.error("\u041E\u0428\u0418\u0411\u041A\u0410 \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u0440\u0430\u0431\u043E\u0442\u044B \u0430\u0433\u0435\u043D\u0442\u0430:", e.stack ?? e);
+    await logActivity("worker", `\u0417\u0430\u043F\u0443\u0441\u043A \u0430\u0433\u0435\u043D\u0442\u0430 \u0437\u0430\u0432\u0435\u0440\u0448\u0438\u043B\u0441\u044F \u043E\u0448\u0438\u0431\u043A\u043E\u0439: ${e.message}`, "error").catch(() => void 0);
     process.exitCode = 1;
   } finally {
     await lock.query("select pg_advisory_unlock($1)", [LOCK_ID]).catch(() => void 0);
@@ -112240,6 +112263,6 @@ async function main() {
   }
 }
 main().catch((e) => {
-  console.error(e);
+  console.error("\u041E\u0428\u0418\u0411\u041A\u0410:", e.stack ?? e);
   process.exit(1);
 });
