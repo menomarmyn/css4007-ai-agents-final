@@ -92,7 +92,7 @@ function Card({ item: i, applyMode }: { item: QueueItem; applyMode: string }) {
       </div>
       {i.status === "manual_required" && <p className="mt-2 text-xs text-muted">{i.applyNote}</p>}
       {open && (
-        <form action={(f) => run(() => saveMaterials(i.id, f))} className="mt-4 space-y-3 border-t border-line pt-4">
+        <form onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); run(() => saveMaterials(i.id, f)); }} className="mt-4 space-y-3 border-t border-line pt-4">
           <div className="flex items-center justify-between"><span className="label">Сопроводительное письмо {i.materialsMethod === "template" && <span className="text-warn">(шаблон — AI недоступен)</span>}{!i.materialsMethod && <span className="text-muted">(готовится…)</span>}</span><CopyBtn text={i.coverLetter} label="Копировать" /></div>
           <textarea name="coverLetter" defaultValue={i.coverLetter} rows={9} className="input" />
           <div className="flex items-center justify-between"><span className="label">Сообщение рекрутеру</span><CopyBtn text={i.recruiterMessage} label="Копировать" /></div>

@@ -39,6 +39,8 @@ function ok(c, m) { if (!c) throw new Error("FAIL: " + m); console.log("✓ " + 
   await page.fill("#salaryMin", "600000");
   await page.click("text=Сохранить профиль");
   await page.waitForSelector("text=Сохранено");
+  await sleep(1500);
+  ok((await page.inputValue("#desiredTitles")).includes("Data Analyst"), "fields keep their values right after saving (no reset)");
   await page.reload();
   ok((await page.inputValue("#skills")).includes("Airflow"), "profile is saved and persists after reload");
 

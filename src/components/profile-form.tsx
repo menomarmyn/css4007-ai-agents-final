@@ -37,7 +37,12 @@ export function ProfileForm({ profile, resumes, aiAvailable }: { profile: P; res
   });
 
   return (
-    <form key={k} action={(f) => start(async () => { try { await saveProfile(f); setNote("Сохранено. Оценки вакансий пересчитаны."); } catch (e) { setNote((e as Error).message); } router.refresh(); })} className="space-y-4">
+    <form key={k} onSubmit={(e) => {
+      // onSubmit instead of action={...}: React resets forms after an action, which wiped typed values.
+      e.preventDefault();
+      const f = new FormData(e.currentTarget);
+      start(async () => { try { await saveProfile(f); setNote("Сохранено. Оценки вакансий пересчитаны."); } catch (err) { setNote((err as Error).message); } router.refresh(); });
+    }} className="space-y-4">
       <input type="hidden" name="experience" value={JSON.stringify(exp)} />
       <input type="hidden" name="education" value={JSON.stringify(edu)} />
       {resumes.length > 0 && (
