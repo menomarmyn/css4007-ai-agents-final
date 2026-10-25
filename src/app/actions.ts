@@ -259,3 +259,21 @@ export async function latestRun() {
   const [r] = await db.select().from(schema.searchRuns).orderBy(desc(schema.searchRuns.id)).limit(1);
   return r ?? null;
 }
+
+/* ---------------- batch mode ---------------- */
+/** User confirmed in batch mode that they applied on the site. Saves an edited letter first, if any. */
+export async function batchSubmitted(appId: string, coverLetter?: string) {
+  await guard();
+  const [app] = await db.select().from(schema.applications).where(eq(schema.applications.id, appId));
+  if (!app) throw new Error("Заявка не найдена");
+  if (coverLetter != null && coverLetter.trim() && coverLetter !== app.coverLetter) {
+    await db.update(schema.applications).set({ coverLetter: coverLetter.slice(0, 10000), updatedAt: new Date() }).where(eq(schema.applications.id, appId));
+  }
+  if (app.status !== "submitted") await setStatus(appId, "submitted", { actor: "user", note: "Отправлено вручную в пакетном режиме" });
+  refresh();
+}
+export async function batchReject(appId: string) {
+  await guard();
+  await setStatus(appId, "archived", { actor: "user", note: "Отклонено в пакетном режиме" });
+  refresh();
+}
