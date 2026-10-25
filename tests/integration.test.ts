@@ -11,6 +11,7 @@ const { db, schema, getPool } = await import("@/db");
 const { upsertVacancy, scoreVacancy, importManual } = await import("@/core/pipeline");
 const { setStatus, submitApplication, createApplication } = await import("@/core/applications");
 const { getBoss } = await import("@/core/queue");
+const { withRunLock } = await import("@/core/agent-run");
 
 beforeAll(async () => {
   execSync("npx tsx scripts/migrate.mts", { env: { ...process.env, DATABASE_URL: TEST_DB }, stdio: "ignore" });
@@ -75,5 +76,19 @@ describe("scoring → approval queue → honest submission", () => {
     const r = await importManual({ url: "https://www.linkedin.com/jobs/view/senior-data-analyst-at-kaspi-4011122233?trk=abc", title: "Senior Data Analyst", company: "Kaspi", description: "SQL, Python" });
     const [link] = await db.select().from(schema.vacancySources).where(eq(schema.vacancySources.vacancyId, r.id));
     expect(link).toMatchObject({ source: "linkedin", externalId: "4011122233" });
+  });
+});
+
+describe("run lock (works through connection poolers)", () => {
+  it("allows only one run at a time and releases afterwards", async () => {
+    let inner: { ran: boolean } | null = null;
+    const outer = await withRunLock("test", 60, async () => { inner = await withRunLock("test", 60, async () => 1); return 2; });
+    expect(outer).toEqual({ ran: true, value: 2 });
+    expect(inner).toEqual({ ran: false });
+    expect(await withRunLock("test", 60, async () => 3)).toEqual({ ran: true, value: 3 });
+  });
+  it("takes over an expired lock (a crashed run does not block forever)", async () => {
+    await getPool().query("insert into run_lock (name, until) values ('stale', now() - interval '1 minute') on conflict (name) do update set until = excluded.until");
+    expect(await withRunLock("stale", 60, async () => "ok")).toEqual({ ran: true, value: "ok" });
   });
 });

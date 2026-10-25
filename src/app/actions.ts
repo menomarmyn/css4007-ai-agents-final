@@ -29,8 +29,15 @@ const int = (f: FormData, k: string) => { const v = str(f, k); if (!v) return nu
 /* ---------------- agent control ---------------- */
 export async function runSearchNow() {
   await guard();
-  await enqueue(Q.search, { trigger: "manual" }, { singletonKey: "search", retryLimit: 0 });
-  await logActivity("agent", inlineJobs() ? "Поиск запрошен вручную — начнётся при ближайшем запуске фонового агента" : "Поиск запущен вручную");
+  if (inlineJobs()) {
+    // Serverless: run right here, within the function time limit; unfinished AI work continues on the next run.
+    const { runAgentOnce } = await import("@/core/agent-run");
+    const r = await runAgentOnce({ force: true, trigger: "manual", budgetMs: 240000 });
+    if (r.status === "busy") throw new Error("Поиск уже идёт — подождите пару минут.");
+  } else {
+    await enqueue(Q.search, { trigger: "manual" }, { singletonKey: "search", retryLimit: 0 });
+    await logActivity("agent", "Поиск запущен вручную");
+  }
   refresh();
 }
 export async function setPaused(paused: boolean) {

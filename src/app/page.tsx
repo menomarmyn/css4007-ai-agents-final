@@ -45,6 +45,8 @@ export default async function Dashboard() {
     ? { title: "Настроим агента под вас", text: "Три шага — и он начнёт искать вакансии сам, даже когда телефон выключен.", href: null }
     : toDo > 0
       ? { title: `${toDo} ${plural(toDo, "отклик ждёт", "отклика ждут", "откликов ждут")} вас`, text: manual.n ? `Из них ${manual.n} нужно завершить на сайте работодателя — письмо уже готово.` : "Письма подготовлены. Проверьте и одобрите.", href: "/queue" }
+      : found.n === 0
+        ? { title: "Ждём первые вакансии", text: "Как только придут письма-подписки или найдутся вакансии в источниках, они появятся здесь.", href: null }
       : high.n > 0
         ? { title: `${high.n} ${plural(high.n, "новая вакансия подходит", "новые вакансии подходят", "новых вакансий подходят")}`, text: `Совпадение от ${s.highMatchScore} баллов.`, href: `/vacancies?min=${s.highMatchScore}` }
         : { title: "Всё разобрано", text: s.agentPaused ? "Агент на паузе — новые вакансии не ищутся." : `Следующий поиск — ${fmtDate(s.nextSearchAt, tz)}.`, href: null };
@@ -75,7 +77,7 @@ export default async function Dashboard() {
           <p className="mt-3 max-w-md text-[15px] opacity-85">{hero.text}</p>
           <div className="mt-5 flex flex-wrap gap-2">
             {hero.href && <Link href={hero.href} className="inline-flex min-h-11 items-center rounded-full bg-accent-ink px-5 text-sm font-semibold text-accent">Открыть</Link>}
-            <ActionButton action={runSearchNow} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-current/30 px-4 text-sm font-medium"><Search size={16} />Найти сейчас</ActionButton>
+            <ActionButton action={runSearchNow} pendingLabel="Ищу…" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-current/30 px-4 text-sm font-medium"><Search size={16} />Найти сейчас</ActionButton>
             {s.agentPaused
               ? <ActionButton action={setPaused.bind(null, false)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-current/30 px-4 text-sm font-medium"><Play size={16} />Продолжить</ActionButton>
               : <ActionButton action={setPaused.bind(null, true)} confirm="Остановить агента? Поиск и подготовка откликов прекратятся до нажатия «Продолжить»." className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-current/30 sm:w-auto sm:gap-2 sm:px-4 sm:text-sm sm:font-medium"><Pause size={16} /><span className="sr-only sm:not-sr-only">Пауза</span></ActionButton>}

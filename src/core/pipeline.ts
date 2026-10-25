@@ -157,7 +157,9 @@ export async function runSearch(trigger: "schedule" | "manual" | "chat", overrid
   const useAi = aiConfigured() && settings.aiEnabled;
   for (const id of newIds) {
     const r = await scoreVacancy(id, { ai: false, prepass: useAi });
-    if (r && useAi && r.score >= Number(process.env.AI_PREFILTER_MIN ?? 35)) await enqueue(Q.scoreAi, { vacancyId: id }, { singletonKey: `score:${id}` });
+    const { timeLeft } = await import("./agent-run");
+    // Inline mode with a time limit: leave the rest for the AI backlog of the next run.
+    if (r && useAi && r.score >= Number(process.env.AI_PREFILTER_MIN ?? 35) && timeLeft() > 40000) await enqueue(Q.scoreAi, { vacancyId: id }, { singletonKey: `score:${id}` });
     else if (r && r.score >= settings.highMatchScore) high++;
   }
   if (high > 0) await notify("match", `Новые подходящие вакансии: ${high}`, "Откройте список вакансий с высоким совпадением.", "/vacancies?min=" + settings.highMatchScore);
