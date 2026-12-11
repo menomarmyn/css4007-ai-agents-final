@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start -p ${PORT:-3000}",
     "worker": "tsx src/worker/index.ts",
-    "agent": "tsx --env-file-if-exists=.env scripts/agent-chat.ts",
+    "agent": "tsx --env-file-if-exists=.env scripts/agent-chat.mts",
     "migrate": "tsx scripts/migrate.mts",
     "test": "vitest run",
     "test:agent": "vitest run tests/agent.test.ts",

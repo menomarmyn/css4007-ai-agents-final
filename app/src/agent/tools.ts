@@ -81,7 +81,8 @@ export const TOOLS: Record<string, ToolDef> = {
 /** Tool definitions in the format the OpenAI API expects. */
 export function toolSpecs(): ToolSpec[] {
   return Object.entries(TOOLS).map(([name, t]) => {
-    const { $schema: _ignored, ...parameters } = z.toJSONSchema(t.schema) as Record<string, unknown>;
+    const parameters = z.toJSONSchema(t.schema) as Record<string, unknown>;
+    delete parameters.$schema; // OpenAI expects a plain JSON-schema object
     return { type: "function", function: { name, description: t.description, parameters } };
   });
 }
