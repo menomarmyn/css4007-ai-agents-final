@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+/*
+  Palette: Almaty — snow, slate ink, glacier water, apricot.
+  snow #F5F7F6 · ink #16202A · slate #5E6B78 · glacier #1F7A6E · apricot #E59A2F · apple #D2493A
+*/
+@theme {
+  --color-bg: #f5f7f6;
+  --color-surface: #ffffff;
+  --color-sunken: #eceff0;
+  --color-line: #dfe4e6;
+  --color-ink: #16202a;
+  --color-muted: #5e6b78;
+  --color-accent: #1f7a6e;
+  --color-accent-ink: #ffffff;
+  --color-accent-soft: #e3f1ee;
+  --color-good: #1f7a6e;
+  --color-warn: #c47d17;
+  --color-bad: #d2493a;
+  --font-sans: "Onest Variable", ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Unbounded Variable", "Onest Variable", ui-sans-serif, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #10171d;
+    --color-surface: #172028;
+    --color-sunken: #0c1217;
+    --color-line: #26323c;
+    --color-ink: #e8edef;
+    --color-muted: #93a1ad;
+    --color-accent: #4fbfae;
+    --color-accent-ink: #062520;
+    --color-accent-soft: #15322f;
+    --color-good: #4fbfae;
+    --color-warn: #f0b252;
+    --color-bad: #f07a6b;
+  }
+}
+
+html, body { background: var(--color-bg); color: var(--color-ink); }
+body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+@layer components {
+  .card { @apply rounded-2xl border border-line bg-surface p-4 sm:p-5; }
+  .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium transition-colors hover:border-muted/60 active:scale-[.98] disabled:opacity-50 cursor-pointer; }
+  .btn-primary { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-accent bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition-opacity hover:opacity-90 active:scale-[.98] disabled:opacity-50 cursor-pointer; }
+  .btn-danger { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-bad/40 bg-surface px-4 py-2 text-sm font-medium text-bad transition-colors hover:bg-bad/5 active:scale-[.98] disabled:opacity-50 cursor-pointer; }
+  .input { @apply min-h-11 w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-base outline-none sm:text-[15px] transition-colors focus:border-accent; }
+  .label { @apply mb-1.5 block text-[13px] font-medium text-muted; }
+  .badge { @apply inline-flex items-center rounded-full bg-sunken px-2.5 py-0.5 text-xs text-muted; }
+  .h1 { font-family: var(--font-display); @apply text-[26px] font-semibold leading-tight tracking-tight sm:text-3xl; }
+  .h2 { @apply text-[17px] font-semibold tracking-tight; }
+  .display { font-family: var(--font-display); }
+}

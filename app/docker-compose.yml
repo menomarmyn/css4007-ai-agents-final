@@ -1,0 +1,50 @@
+# Production: one small VPS (1 vCPU / 1–2 GB RAM). Usage:
+#   cp .env.example .env  (fill in), set DOMAIN in .env, then: docker compose up -d --build
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: jobagent
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: jobagent
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U jobagent"], interval: 10s, retries: 10 }
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://jobagent:${POSTGRES_PASSWORD}@db:5432/jobagent
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck: { test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"], interval: 30s }
+
+  worker:
+    build: .
+    restart: unless-stopped
+    command: ["pnpm", "worker"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://jobagent:${POSTGRES_PASSWORD}@db:5432/jobagent
+    depends_on: { web: { condition: service_started } }
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${DOMAIN:?set DOMAIN in .env} --to web:3000
+    volumes: [caddy:/data]
+    depends_on: [web]
+
+  backup:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [./backups:/backups]
+    # Daily dump, keep 14 days
+    entrypoint: ["sh", "-c", "while true; do pg_dump -h db -U jobagent -Fc jobagent > /backups/jobagent-$$(date +%F).dump && find /backups -name '*.dump' -mtime +14 -delete; sleep 86400; done"]
+    depends_on: { db: { condition: service_healthy } }
+
+volumes: { pgdata: {}, caddy: {} }

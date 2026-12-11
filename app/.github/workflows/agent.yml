@@ -1,0 +1,41 @@
+# Backup scheduler (hourly, best-effort). Main trigger: cron-job.org → /api/cron on Vercel. Also runs migrations.
+# Required repository secrets: DATABASE_URL, APP_SECRET. Optional: OPENAI_API_KEY / OPENROUTER_API_KEY / ANTHROPIC_API_KEY, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT.
+name: agent
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Запустить поиск сейчас, даже если ещё не время"
+        type: boolean
+        default: false
+concurrency:
+  group: agent
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            dist
+            drizzle
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Run agent once
+        env:
+          JOB_MODE: inline
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          AI_PROVIDER: ${{ vars.AI_PROVIDER }}
+          VAPID_PUBLIC_KEY: ${{ secrets.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
+        run: node dist/agent-once.mjs ${{ inputs.force && '--force' || '' }}
