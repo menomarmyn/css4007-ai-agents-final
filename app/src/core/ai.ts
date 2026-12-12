@@ -62,7 +62,7 @@ export async function callOpenAiCompatible(provider: "openai" | "openrouter", op
   const key = provider === "openai" ? process.env.OPENAI_API_KEY : process.env.OPENROUTER_API_KEY;
   const res = await f(`${base}/chat/completions`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...(provider === "openrouter" ? { "X-Title": "Job Agent" } : {}) },
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...(provider === "openrouter" ? { "X-Title": "Hiredly" } : {}) },
     body: JSON.stringify({
       model: opts.model,
       messages: [{ role: "system", content: opts.system }, { role: "user", content: opts.user }],

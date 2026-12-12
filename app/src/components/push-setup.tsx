@@ -28,7 +28,7 @@ export function PushSetup({ publicKey, configured }: { publicKey: string; config
       <div className="h2">Push-уведомления на этом устройстве</div>
       {!configured ? <p className="text-warn">На сервере не заданы VAPID-ключи (pnpm gen-keys). Уведомления видны в разделе «События».</p> : (
         <>
-          {ios && !standalone && <p className="text-muted">На iPhone push работает только из установленного приложения: Safari → «Поделиться» → «На экран Домой», затем откройте Job Agent с экрана и включите здесь.</p>}
+          {ios && !standalone && <p className="text-muted">На iPhone push работает только из установленного приложения: Safari → «Поделиться» → «На экран Домой», затем откройте Hiredly с экрана и включите здесь.</p>}
           <div className="flex flex-wrap gap-2"><button className="btn-primary" onClick={enable}>Включить уведомления</button>
             <button className="btn" onClick={async () => { const r = await fetch("/api/push", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ test: true }) }); setState(r.ok ? "Тест отправлен" : "Ошибка"); }}>Тестовое уведомление</button></div>
           {state && <p className="text-muted">{state}</p>}

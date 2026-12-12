@@ -65,7 +65,7 @@ export default async function Dashboard() {
   return (
     <div className="space-y-5 md:space-y-6">
       <div className="flex items-center justify-between pt-1 md:hidden">
-        <div className="flex items-center gap-2.5"><Logo size={28} /><span className="display text-[15px] font-semibold">Job Agent</span></div>
+        <div className="flex items-center gap-2.5"><Logo size={28} /><span className="display text-[17px] font-bold">Hiredly</span></div>
         <StatusPill {...status} />
       </div>
 

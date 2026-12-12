@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { and, eq, isNull, or, lte, sql } from "drizzle-orm";
-import "@fontsource-variable/onest";
-import "@fontsource-variable/unbounded";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/inter-tight";
+import "@fontsource-variable/caveat";
 import "./globals.css";
 import { Nav } from "@/components/nav";
 import { db, schema } from "@/db";
@@ -10,13 +11,13 @@ import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 import { SwRegister } from "@/components/sw-register";
 
 export const metadata: Metadata = {
-  title: "Job Agent",
+  title: "Hiredly",
   description: "Персональный AI-агент для поиска работы",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Job Agent", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Hiredly", statusBarStyle: "default" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f5f7f6" }, { media: "(prefers-color-scheme: dark)", color: "#10171d" }] };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#F5F8EF" }, { media: "(prefers-color-scheme: dark)", color: "#0B140F" }] };
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 

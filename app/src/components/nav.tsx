@@ -24,7 +24,7 @@ export function Nav({ queueCount, unread }: { queueCount: number; unread: number
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-line bg-surface px-4 py-6 md:flex">
         <Link href="/" className="mb-8 flex items-center gap-2.5 px-2">
           <Logo />
-          <span className="display text-[15px] font-semibold tracking-tight">Job Agent</span>
+          <span className="display text-[17px] font-bold tracking-tight">Hiredly</span>
         </Link>
         <nav className="flex flex-col gap-0.5">
           {ITEMS.map(({ href, label, desktopLabel, icon: Icon }) => (
@@ -53,13 +53,14 @@ export function Nav({ queueCount, unread }: { queueCount: number; unread: number
   );
 }
 
-export function Logo({ size = 30 }: { size?: number }) {
-  // Mountain ridge + rising sun: a search that keeps going.
+/** Hiredly mark: a leaf-shaped tick — "you got the job" — on forest green. */
+export function HiredlyMark({ size = 30 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className="shrink-0">
-      <rect width="32" height="32" rx="9" fill="var(--color-accent)" />
-      <circle cx="21" cy="11.5" r="3.4" fill="var(--color-accent-ink)" opacity=".9" />
-      <path d="M5 24l7-9 4 5 3-3.5L27 24z" fill="var(--color-accent-ink)" />
+      <rect width="32" height="32" rx="10" fill="#08482D" />
+      <path d="M8.5 16.5l5 5L24 10.5" fill="none" stroke="#DAE7C7" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="24.2" cy="22.4" r="2.2" fill="#C8E86B" />
     </svg>
   );
 }
+export const Logo = HiredlyMark;
