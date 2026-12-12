@@ -203,6 +203,7 @@ describe("OpenAI adapter", () => {
       const body = JSON.parse(String(init?.body));
       expect(body.tools[0].function.name).toBe("search_vacancies");
       expect(body.tool_choice).toBe("auto");
+      expect(body.reasoning_effort).toBe("none"); // gpt-6-luna rejects tools with reasoning on
       return okResponse({ content: null, tool_calls: [{ id: "call_9", type: "function", function: { name: "get_tracker_summary", arguments: "{}" } }] });
     });
     const llm = openAiLlm({ apiKey: "test", model: "gpt-test", fetchImpl: fetchImpl as unknown as typeof fetch });
@@ -222,5 +223,14 @@ describe("OpenAI adapter", () => {
     expect(unauthorized).toHaveBeenCalledTimes(1);
 
     await expect(openAiLlm({ apiKey: "" })([], [])).rejects.toThrow("OPENAI_API_KEY");
+  });
+
+  it("17. reasoning_effort can be changed or omitted for models that do not support it", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    const fetchImpl = vi.fn(async (_u: string | URL | Request, init?: RequestInit) => { bodies.push(JSON.parse(String(init?.body))); return okResponse({ content: "ok" }); });
+    await openAiLlm({ apiKey: "k", reasoningEffort: "low", fetchImpl: fetchImpl as unknown as typeof fetch })([], []);
+    await openAiLlm({ apiKey: "k", reasoningEffort: "omit", fetchImpl: fetchImpl as unknown as typeof fetch })([], []);
+    expect(bodies[0].reasoning_effort).toBe("low");
+    expect("reasoning_effort" in bodies[1]).toBe(false);
   });
 });

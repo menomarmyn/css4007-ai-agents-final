@@ -35,10 +35,18 @@ export type OpenAiOptions = {
   baseUrl?: string;
   timeoutMs?: number;
   maxRetries?: number;
+  reasoningEffort?: string;
   fetchImpl?: typeof fetch;
 };
 
 export const agentModel = () => process.env.AGENT_MODEL || process.env.AI_MODEL_FAST || "gpt-6-luna";
+
+/**
+ * Reasoning models (gpt-6-luna and newer) reject function tools in Chat Completions unless
+ * reasoning is turned off. AGENT_REASONING_EFFORT=omit stops sending the field (for models that do
+ * not know it); any other value is passed through. Default: "none".
+ */
+export const agentReasoningEffort = () => process.env.AGENT_REASONING_EFFORT || "none";
 
 /** Builds an Llm that calls OpenAI. Retries rate limits / 5xx / timeouts up to `maxRetries` times. */
 export function openAiLlm(opts: OpenAiOptions = {}): Llm {
@@ -47,13 +55,14 @@ export function openAiLlm(opts: OpenAiOptions = {}): Llm {
   const baseUrl = opts.baseUrl ?? "https://api.openai.com/v1";
   const f = opts.fetchImpl ?? fetch;
   const maxRetries = opts.maxRetries ?? 1;
+  const effort = opts.reasoningEffort ?? agentReasoningEffort();
 
   return async (messages, tools) => {
     if (!apiKey) throw new AgentLlmError("OPENAI_API_KEY не задан — агенту нужен ключ OpenAI", false);
     let lastError: AgentLlmError | null = null;
     for (let attempt = 0; attempt <= maxRetries; attempt++) {
       try {
-        return await callOnce(f, baseUrl, apiKey, model, messages, tools, opts.timeoutMs ?? 60000);
+        return await callOnce(f, baseUrl, apiKey, model, effort, messages, tools, opts.timeoutMs ?? 60000);
       } catch (e) {
         lastError = e instanceof AgentLlmError ? e : new AgentLlmError(`Сбой запроса к OpenAI: ${(e as Error).message}`, true);
         if (!lastError.retryable) throw lastError;
@@ -63,13 +72,18 @@ export function openAiLlm(opts: OpenAiOptions = {}): Llm {
   };
 }
 
-async function callOnce(f: typeof fetch, baseUrl: string, apiKey: string, model: string, messages: ChatMessage[], tools: ToolSpec[], timeoutMs: number): Promise<LlmTurn> {
+async function callOnce(f: typeof fetch, baseUrl: string, apiKey: string, model: string, effort: string, messages: ChatMessage[], tools: ToolSpec[], timeoutMs: number): Promise<LlmTurn> {
   let res: Response;
   try {
     res = await f(`${baseUrl}/chat/completions`, {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages, ...(tools.length ? { tools, tool_choice: "auto" } : {}) }),
+      body: JSON.stringify({
+        model,
+        messages,
+        ...(tools.length ? { tools, tool_choice: "auto" } : {}),
+        ...(effort !== "omit" ? { reasoning_effort: effort } : {}),
+      }),
       signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (e) {
