@@ -15,7 +15,7 @@ export default async function SourcesPage() {
   const q = buildQuery(await getProfile());
   return (
     <div className="space-y-4">
-      <PageHeader title="Источники вакансий" subtitle="Каждый источник подключается отдельно. Используются только официальные и разрешённые способы." />
+      <PageHeader title="Источники" note="откуда вакансии" subtitle="Каждый источник подключается отдельно. Используются только официальные и разрешённые способы." />
       {ADAPTERS.map((a) => {
         const row = rows.find((r) => r.key === a.key)!;
         const secret = readSecret(row);

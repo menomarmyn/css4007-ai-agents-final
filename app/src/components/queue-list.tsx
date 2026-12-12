@@ -27,23 +27,23 @@ export function QueueList({ pending, manual, applyMode }: { pending: QueueItem[]
     <div className="space-y-6">
       {manual.length > 0 && (
         <section>
-          <h2 className="h2 mb-2">Завершите вручную ({manual.length})</h2>
-          <div className="space-y-3">{manual.map((i) => <Card key={i.id} item={i} applyMode={applyMode} />)}</div>
+          <h2 className="h2 mb-3">Завершите вручную <span className="text-muted">{manual.length}</span></h2>
+          <div className="stagger space-y-3">{manual.map((i) => <Card key={i.id} item={i} applyMode={applyMode} />)}</div>
         </section>
       )}
       {pending.length > 0 && (
         <section>
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <h2 className="h2">Ожидают решения ({pending.length})</h2>
+            <h2 className="h2">Ожидают решения <span className="text-muted">{pending.length}</span></h2>
             <label className="ml-auto flex min-h-10 items-center gap-2 text-sm text-muted"><input type="checkbox" className="h-4 w-4 accent-[var(--color-accent)]" checked={sel.length === pending.length} onChange={(e) => setSel(e.target.checked ? pending.map((p) => p.id) : [])} />Выбрать все</label>
           </div>
-          <div className="space-y-3">{pending.map((i) => (
+          <div className="stagger space-y-3">{pending.map((i) => (
             <Card key={i.id} item={i} applyMode={applyMode} selected={sel.includes(i.id)} onSelect={(on) => setSel(on ? [...sel, i.id] : sel.filter((x) => x !== i.id))} />
           ))}</div>
           {sel.length > 0 && (
-            <div className="fixed inset-x-3 bottom-[calc(max(.75rem,env(safe-area-inset-bottom))+76px)] z-20 flex items-center justify-between gap-3 rounded-2xl bg-ink px-4 py-3 text-bg shadow-xl md:static md:mt-3 md:bg-surface md:text-ink md:shadow-none md:border md:border-line">
+            <div className="dropdown-in fixed inset-x-3 bottom-[calc(max(.75rem,env(safe-area-inset-bottom))+80px)] z-20 flex items-center justify-between gap-3 rounded-full bg-forest py-1.5 pl-5 pr-1.5 text-[#F5F8EF] shadow-[0_14px_34px_-10px_rgba(8,72,45,.55)] md:sticky md:bottom-6 md:mt-4">
               <span className="text-sm">Выбрано: {sel.length}</span>
-              <button className="btn-primary" disabled={pend} onClick={bulk}>Одобрить выбранные</button>
+              <button className="btn-lime" disabled={pend} onClick={bulk}>Одобрить выбранные</button>
             </div>
           )}
         </section>
@@ -64,13 +64,13 @@ function Card({ item: i, applyMode, selected, onSelect }: { item: QueueItem; app
   const run = (fn: () => Promise<unknown>, ask?: string) => { if (ask && !confirm(ask)) return; start(async () => { try { await fn(); } catch (e) { alert((e as Error).message); } router.refresh(); }); };
   const approveLabel = applyMode !== "manual" && i.canAutoSubmit ? "Одобрить и отправить" : "Одобрить";
   return (
-    <div className={`card ${selected ? "border-accent ring-1 ring-accent" : ""}`}>
+    <div className={`card transition-shadow ${selected ? "!border-accent ring-2 ring-lime" : ""}`}>
       <div className="flex items-start gap-3">
         <ScoreBadge score={i.score} method={i.scoreMethod} />
         <div className="min-w-0 flex-1">
-          <Link href={`/vacancies/${i.vacancyId}`} className="font-semibold leading-snug hover:text-accent">{i.title}</Link>
+          <Link href={`/vacancies/${i.vacancyId}`} className="display text-[16.5px] font-bold leading-snug tracking-[-0.015em] hover:text-accent">{i.title}</Link>
           <div className="mt-0.5 flex flex-wrap gap-x-3 text-[13px] text-muted"><span className="font-medium text-ink">{i.company}</span><span>{i.sources.map((s) => s.label).join(", ")}</span></div>
-          {i.fitSummary && <p className="mt-2 text-sm">{i.fitSummary}</p>}
+          {i.fitSummary && <p className="mt-2 rounded-2xl bg-sunken px-3 py-2 text-sm">{i.fitSummary}</p>}
           {!i.canAutoSubmit && i.status !== "manual_required" && <p className="mt-2 text-xs text-muted">После одобрения завершите отклик на сайте — письмо будет готово к копированию.</p>}
           {i.risks.length > 0 && <ul className="mt-2 flex flex-wrap gap-1.5">{i.risks.slice(0, 4).map((r, n) => <li key={n} className="rounded-full bg-warn/10 px-2.5 py-0.5 text-xs text-warn">{r}</li>)}</ul>}
         </div>

@@ -19,18 +19,18 @@ export default async function SettingsPage() {
   );
   return (
     <div className="space-y-4">
-      <PageHeader title="Настройки" actions={<LogoutButton />} />
-      <nav className="overflow-hidden rounded-2xl border border-line bg-surface md:hidden">
+      <PageHeader title="Настройки" note="под тебя" actions={<LogoutButton />} />
+      <nav className="card overflow-hidden !p-0 md:hidden">
         {[["/profile", "Профиль и резюме", User], ["/sources", "Источники вакансий", Plug], ["/activity", "События и аналитика", Bell]].map(([href, label, Icon]) => {
           const I = Icon as typeof User;
-          return <Link key={href as string} href={href as string} className="flex items-center gap-3 border-b border-line px-4 py-3.5 text-[15px] font-medium last:border-0 active:bg-sunken"><I size={19} className="text-accent" />{label as string}<ChevronRight size={18} className="ml-auto text-muted" /></Link>;
+          return <Link key={href as string} href={href as string} className="flex items-center gap-3 border-b border-line px-4 py-3.5 text-[15px] font-medium last:border-0 active:bg-sunken"><span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-forest"><I size={18} /></span>{label as string}<ChevronRight size={18} className="ml-auto text-muted" /></Link>;
         })}
       </nav>
       <form action={saveSettings} className="space-y-4">
         <div className="card space-y-3">
           <div className="h2">Режим подачи откликов</div>
           {[["manual", "Ручной", "Агент ищет вакансии и готовит материалы, ничего не отправляет."], ["confirm", "С подтверждением (рекомендуется)", "Отправка только после вашего одобрения в очереди."], ["auto", "Автоматический", "Агент сам отправляет подходящие заявки в пределах ограничений — только там, где источник это поддерживает и разрешает."]].map(([v, l, d]) => (
-            <label key={v} className="flex gap-3 rounded-xl border border-line p-3 text-sm"><input type="radio" name="applyMode" value={v} defaultChecked={s.applyMode === v} /><span><b>{l}</b><br /><span className="text-muted">{d}</span></span></label>
+            <label key={v} className="flex cursor-pointer gap-3 rounded-2xl border border-line p-3.5 text-sm transition-colors has-[:checked]:border-accent has-[:checked]:bg-mint/45"><input type="radio" name="applyMode" value={v} defaultChecked={s.applyMode === v} /><span><b>{l}</b><br /><span className="text-muted">{d}</span></span></label>
           ))}
           <p className="text-xs text-warn">Сейчас ни один подключённый источник не предоставляет соискателю разрешённого API для отправки (hh закрыл его 15.12.2025, у LinkedIn его нет). Поэтому в любом режиме отклики завершаются вручную — агент готовит всё и открывает нужную страницу.</p>
           <div className="grid gap-3 sm:grid-cols-3">

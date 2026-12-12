@@ -8,7 +8,6 @@ import { inlineJobs } from "@/core/queue";
 import { workerAliveSince } from "@/lib/heartbeat";
 import { runSearchNow, setPaused, resolveErrors } from "./actions";
 import { ActionButton } from "@/components/action-button";
-import { Logo } from "@/components/nav";
 import { fmtDate, plural } from "@/components/ui";
 
 const count = sql<number>`count(*)::int`;
@@ -63,20 +62,15 @@ export default async function Dashboard() {
   const status = s.agentPaused ? { t: "На паузе", c: "bg-warn" } : alive ? { t: running ? "Ищет вакансии" : "Работает", c: "bg-good" } : { t: "Не отвечает", c: "bg-bad" };
 
   return (
-    <div className="space-y-5 md:space-y-6">
-      <div className="flex items-center justify-between pt-1 md:hidden">
-        <div className="flex items-center gap-2.5"><Logo size={28} /><span className="display text-[17px] font-bold">Hiredly</span></div>
-        <StatusPill {...status} />
-      </div>
-
-      <section className="relative overflow-hidden rounded-[28px] bg-accent px-5 pb-5 pt-6 text-accent-ink md:px-8 md:py-8">
+    <div className="stagger space-y-5 md:space-y-6">
+      <section className="relative overflow-hidden rounded-[32px] bg-forest px-5 pb-6 pt-5 text-[#F5F8EF] md:px-9 md:py-9">
         <Ridge />
         <div className="relative">
-          <div className="hidden md:block"><StatusPill {...status} onAccent /></div>
-          <h1 className="display mt-0 max-w-[16ch] text-[30px] font-semibold leading-[1.1] tracking-tight md:mt-4 md:text-[40px]">{hero.title}</h1>
+          <StatusPill {...status} onAccent />
+          <h1 className="display mt-4 max-w-[15ch] text-[34px] font-extrabold leading-[1.02] tracking-[-0.045em] md:text-[52px]">{hero.title}</h1>
           <p className="mt-3 max-w-md text-[15px] opacity-85">{hero.text}</p>
           <div className="mt-5 flex flex-wrap gap-2">
-            {hero.href && <Link href={hero.href} className="inline-flex min-h-11 items-center rounded-full bg-accent-ink px-5 text-sm font-semibold text-accent">Открыть</Link>}
+            {hero.href && <Link href={hero.href} className="btn-lime">Открыть</Link>}
             <ActionButton action={runSearchNow} pendingLabel="Ищу…" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-current/30 px-4 text-sm font-medium"><Search size={16} />Найти сейчас</ActionButton>
             {s.agentPaused
               ? <ActionButton action={setPaused.bind(null, false)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-current/30 px-4 text-sm font-medium"><Play size={16} />Продолжить</ActionButton>
@@ -99,15 +93,15 @@ export default async function Dashboard() {
         </section>
       )}
 
-      <section aria-label="Воронка поиска" className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-        <ol className="flex min-w-max gap-2 md:grid md:min-w-0 md:grid-cols-6">
+      <section aria-label="Воронка поиска" className="no-scrollbar -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <ol className="flex min-w-max gap-2.5 pb-2 md:grid md:min-w-0 md:grid-cols-6">
           {funnel.map((f) => (
             <li key={f.label} className="w-[112px] md:w-auto">
-              <Link href={f.href} className="flex h-full flex-col rounded-2xl border border-line bg-surface px-3.5 py-3 transition-colors hover:border-accent/50">
-                <span className="display text-[26px] font-semibold tabular-nums leading-none">{f.n}</span>
+              <Link href={f.href} className="card lift flex h-full flex-col !rounded-[22px] !px-3.5 !py-3">
+                <span className="display text-[30px] font-extrabold tracking-[-0.05em] tabular-nums leading-none">{f.n}</span>
                 <span className="mt-2 text-[13px] leading-tight text-muted">{f.label}</span>
                 <span className="mt-auto pt-3">
-                  <span className="block h-1 rounded-full bg-sunken"><span className="block h-1 rounded-full bg-accent" style={{ width: f.n ? `${Math.max(4, Math.round((f.n / Math.max(1, funnel[0].n)) * 100))}%` : "0%" }} /></span>
+                  <span className="block h-1.5 rounded-full bg-sunken"><span className="block h-1.5 rounded-full bg-lime" style={{ width: f.n ? `${Math.max(4, Math.round((f.n / Math.max(1, funnel[0].n)) * 100))}%` : "0%" }} /></span>
                 </span>
               </Link>
             </li>
@@ -140,7 +134,7 @@ export default async function Dashboard() {
           <ul>
             {activity.map((a) => (
               <li key={a.id} className="flex gap-3 border-b border-line py-2.5 text-sm last:border-0">
-                <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${a.level === "error" ? "bg-bad" : a.level === "warn" ? "bg-warn" : "bg-accent"}`} />
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${a.level === "error" ? "bg-bad" : a.level === "warn" ? "bg-warn" : "bg-lime ring-2 ring-mint"}`} />
                 <span className="min-w-0 flex-1">{a.message}</span>
                 <span className="shrink-0 text-[13px] text-muted">{fmtDate(a.createdAt, tz)}</span>
               </li>
@@ -156,8 +150,8 @@ export default async function Dashboard() {
 
 function StatusPill({ t, c, onAccent }: { t: string; c: string; onAccent?: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-[13px] font-medium ${onAccent ? "bg-accent-ink/15" : "border border-line bg-surface"}`}>
-      <span className={`h-2 w-2 rounded-full ${c} ${onAccent ? "ring-2 ring-accent-ink/40" : ""}`} />{t}
+    <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-[13px] font-medium ${onAccent ? "bg-white/12" : "border border-line bg-surface"}`}>
+      <span className={`h-2 w-2 rounded-full ${c} ${onAccent ? "ring-2 ring-white/30" : ""}`} />{t}
     </span>
   );
 }
@@ -176,7 +170,7 @@ function Step({ done, n, href, title, text }: { done: boolean; n: number; href: 
 /** Tian Shan ridge silhouette behind the hero. */
 function Ridge() {
   return (
-    <svg aria-hidden viewBox="0 0 400 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full opacity-[.13] md:h-36">
+    <svg aria-hidden viewBox="0 0 400 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full text-lime opacity-[.14] md:h-40">
       <path d="M0 120 L0 88 L38 60 L62 74 L104 30 L132 58 L160 44 L206 82 L240 50 L268 64 L310 18 L346 56 L372 46 L400 70 L400 120 Z" fill="currentColor" />
       <path d="M0 120 L0 104 L52 86 L96 98 L150 72 L196 100 L250 80 L300 96 L352 76 L400 92 L400 120 Z" fill="currentColor" opacity=".7" />
     </svg>

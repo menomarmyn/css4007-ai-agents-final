@@ -29,7 +29,7 @@ export default async function Activity() {
     from vacancy_sources vs join vacancies v on v.id = vs.vacancy_id left join applications a on a.vacancy_id = v.id group by vs.source order by 2 desc`);
   return (
     <div className="space-y-4">
-      <PageHeader title="События и аналитика" />
+      <PageHeader title="События" subtitle="Что делал агент и как идёт поиск" />
       <div className="card">
         <div className="h2 mb-3">Аналитика (фактические данные из базы)</div>
         <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">

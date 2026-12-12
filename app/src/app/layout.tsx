@@ -37,7 +37,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {authed ? (
           <>
             <Nav queueCount={queueCount} unread={unread} />
-            <div className="md:pl-60"><main className="mx-auto max-w-5xl px-4 pb-32 pt-[max(1rem,env(safe-area-inset-top))] md:px-10 md:pb-12 md:pt-8">{children}</main></div>
+            <div className="md:pl-64"><main className="mx-auto max-w-5xl px-4 pb-32 pt-3 md:px-10 md:pb-14 md:pt-9">{children}</main></div>
           </>
         ) : children}
       </body>

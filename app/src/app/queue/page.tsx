@@ -12,7 +12,7 @@ export default async function Queue() {
   const manual = items.filter((i) => i.status === "manual_required");
   return (
     <div>
-      <PageHeader title="Очередь откликов" actions={items.some((i) => i.coverLetter) ? <Link href="/queue/batch" className="btn-primary"><Zap size={16} />Пакетный режим</Link> : undefined} subtitle={`Режим: ${{ manual: "ручной — агент только готовит материалы", confirm: "с подтверждением", auto: "автоматический (только для источников с поддержкой подачи)" }[s.applyMode]}`} />
+      <PageHeader title="Отклики" note={items.length ? "письма готовы" : undefined} actions={items.some((i) => i.coverLetter) ? <Link href="/queue/batch" className="btn-primary"><Zap size={16} />Пакетный режим</Link> : undefined} subtitle={`Режим: ${{ manual: "ручной — агент только готовит материалы", confirm: "с подтверждением", auto: "автоматический (только для источников с поддержкой подачи)" }[s.applyMode]}`} />
       {items.length === 0 ? <Empty title="Очередь пуста">Сюда попадают вакансии с баллом от {s.autoQueueMinScore} или добавленные вручную.</Empty> : (
         <QueueList pending={pending} manual={manual} applyMode={s.applyMode} />
       )}

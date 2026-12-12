@@ -2,6 +2,11 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveProfile, suggestProfileFromResume } from "@/app/actions";
+import { TagPicker } from "./tag-picker";
+import type { SkillSuggestions, Suggestion } from "@/core/skill-suggest";
+
+export type ProfileSuggest = { skills: SkillSuggestions; titlesResume: Suggestion[]; titlesVacancies: Suggestion[]; cities: string[]; titles: string[] };
+const inN = (n: number) => `в ${n} ${n % 10 === 1 && n % 100 !== 11 ? "вакансии" : "вакансиях"}`;
 
 type Exp = { company: string; title: string; start?: string; end?: string; description?: string; achievements?: string[] };
 type Edu = { institution: string; degree?: string; field?: string; year?: string };
@@ -14,7 +19,7 @@ type P = {
 
 const join = (a?: string[]) => (a ?? []).join(", ");
 
-export function ProfileForm({ profile, resumes, aiAvailable }: { profile: P; resumes: { id: string; title: string }[]; aiAvailable: boolean }) {
+export function ProfileForm({ profile, resumes, aiAvailable, suggest }: { profile: P; resumes: { id: string; title: string }[]; aiAvailable: boolean; suggest: ProfileSuggest }) {
   const [p, setP] = useState<P>(profile);
   const [exp, setExp] = useState<Exp[]>(profile.experience);
   const [edu, setEdu] = useState<Edu[]>(profile.education);
@@ -60,15 +65,17 @@ export function ProfileForm({ profile, resumes, aiAvailable }: { profile: P; res
       </Section>
 
       <Section title="Что ищу">
-        <F label="Желаемые должности (через запятую)" name="desiredTitles" v={join(p.desiredTitles)} span hint="Используются как ключевые слова поиска" />
+        <div className="sm:col-span-2"><TagPicker name="desiredTitles" label="Желаемые должности" initial={p.desiredTitles} hint="Агент ищет вакансии по этим словам." catalog={suggest.titles}
+          groups={[{ key: "res", label: "Есть в твоём резюме", short: "в резюме", icon: "resume", items: suggest.titlesResume }, { key: "vac", label: "Похожие на твои лучшие вакансии", icon: "vacancies", items: suggest.titlesVacancies }]}
+          countLabel={{ vac: inN }} placeholder="Например, Product Manager" /></div>
         <F label="Отрасли" name="industries" v={join(p.industries)} />
         <F label="Тип занятости" name="employmentTypes" v={join(p.employmentTypes)} hint="полная, частичная, проект…" />
         <F label="Желаемая зарплата" name="salaryDesired" v={p.salaryDesired?.toString() ?? ""} />
         <F label="Минимальная зарплата" name="salaryMin" v={p.salaryMin?.toString() ?? ""} />
         <F label="Валюта" name="currency" v={p.currency} />
         <F label="Страны" name="countries" v={join(p.countries)} />
-        <F label="Города" name="cities" v={join(p.cities)} />
-        <div><span className="label">Формат работы</span><div className="flex gap-3 text-sm">{[["remote", "Удалённо"], ["hybrid", "Гибрид"], ["office", "Офис"]].map(([v, l]) => <label key={v} className="flex items-center gap-1"><input type="checkbox" name="workFormats" value={v} defaultChecked={p.workFormats.includes(v)} />{l}</label>)}</div></div>
+        <div className="sm:col-span-2"><TagPicker name="cities" label="Города" initial={p.cities} catalog={suggest.cities} placeholder="Алматы, Астана…" /></div>
+        <div><span className="label">Формат работы</span><div className="flex flex-wrap gap-2">{[["remote", "Удалённо"], ["hybrid", "Гибрид"], ["office", "Офис"]].map(([v, l]) => <label key={v} className="chip cursor-pointer has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-accent-ink"><input type="checkbox" name="workFormats" value={v} defaultChecked={p.workFormats.includes(v)} className="sr-only" />{l}</label>)}</div></div>
         <F label="Ограничения по графику" name="scheduleConstraints" v={p.scheduleConstraints} />
         <F label="Карьерные цели" name="careerGoals" v={p.careerGoals} area span />
         <F label="Предпочтительные компании" name="preferredCompanies" v={join(p.preferredCompanies)} />
@@ -77,7 +84,9 @@ export function ProfileForm({ profile, resumes, aiAvailable }: { profile: P; res
       </Section>
 
       <Section title="Навыки и квалификация">
-        <F label="Навыки (через запятую)" name="skills" v={join(p.skills)} area span />
+        <div className="sm:col-span-2"><TagPicker name="skills" label="Навыки" initial={p.skills} catalog={suggest.skills.catalog}
+          groups={[{ key: "res", label: "Нашлись в твоём резюме — добавь одним нажатием", short: "в резюме", icon: "resume", items: suggest.skills.fromResume }, { key: "vac", label: "Часто просят в твоих вакансиях", icon: "vacancies", items: suggest.skills.fromVacancies }]}
+          countLabel={{ vac: inN }} hint="Подсказки — только то, что реально есть в резюме или в требованиях вакансий. Добавляй лишь то, что действительно умеешь." placeholder="SQL, Jira, BPMN…" /></div>
         <F label="Языки (Название: уровень, через запятую)" name="languages" v={p.languages.map((l) => (l.level ? `${l.name}: ${l.level}` : l.name)).join(", ")} />
         <F label="Сертификаты" name="certificates" v={join(p.certificates)} />
       </Section>
@@ -108,7 +117,7 @@ export function ProfileForm({ profile, resumes, aiAvailable }: { profile: P; res
         ))}
       </div>
 
-      <div className="sticky bottom-20 z-10 md:bottom-4"><button className="btn-primary w-full shadow-lg sm:w-auto" disabled={pend}>{pend ? "Сохранение…" : "Сохранить профиль"}</button></div>
+      <div className="pointer-events-none sticky bottom-[calc(max(.75rem,env(safe-area-inset-bottom))+80px)] z-10 flex justify-end md:bottom-6"><button className="btn-lime pointer-events-auto min-h-12 px-6 shadow-[0_14px_34px_-10px_rgba(8,72,45,.55)]" disabled={pend}>{pend ? "Сохранение…" : "Сохранить профиль"}</button></div>
     </form>
   );
 }

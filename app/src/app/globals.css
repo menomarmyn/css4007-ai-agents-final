@@ -17,6 +17,9 @@
   --color-good: #1d6b43;
   --color-warn: #a86200;
   --color-bad: #c23b2f;
+  --color-forest: #08482d;
+  --color-lime: #c8e86b;
+  --color-mint: #dae7c7;
   --font-sans: "Inter Variable", ui-sans-serif, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: "Inter Tight Variable", "Inter Variable", ui-sans-serif, sans-serif;
   --font-hand: "Caveat Variable", cursive;
@@ -41,21 +44,44 @@
 
 html, body { background: var(--color-bg); color: var(--color-ink); }
 body { font-family: var(--font-sans); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+:where(input[type="checkbox"], input[type="radio"]) { accent-color: var(--color-accent); width: 1.05rem; height: 1.05rem; }
 :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 @layer components {
-  .card { @apply rounded-2xl border border-line bg-surface p-4 sm:p-5; }
-  .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium transition-colors hover:border-muted/60 active:scale-[.98] disabled:opacity-50 cursor-pointer; }
-  .btn-primary { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-accent bg-accent px-4 py-2 text-sm font-semibold text-accent-ink transition-opacity hover:opacity-90 active:scale-[.98] disabled:opacity-50 cursor-pointer; }
-  .btn-danger { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-bad/40 bg-surface px-4 py-2 text-sm font-medium text-bad transition-colors hover:bg-bad/5 active:scale-[.98] disabled:opacity-50 cursor-pointer; }
-  .input { @apply min-h-11 w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-base outline-none sm:text-[15px] transition-colors focus:border-accent; }
-  .label { @apply mb-1.5 block text-[13px] font-medium text-muted; }
-  .badge { @apply inline-flex items-center rounded-full bg-sunken px-2.5 py-0.5 text-xs text-muted; }
-  .h1 { font-family: var(--font-display); letter-spacing: -0.03em; @apply text-[28px] font-bold leading-tight sm:text-[34px]; }
-  .h2 { @apply text-[17px] font-semibold tracking-tight; }
+  .card { @apply rounded-[24px] border border-line/70 bg-surface p-4 sm:p-5; box-shadow: 0 1px 0 rgb(8 72 45 / .03), 0 10px 30px -18px rgb(8 72 45 / .22); }
+  .btn { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium transition-all hover:border-accent/50 active:scale-[.96] disabled:opacity-50 cursor-pointer; }
+  .btn-primary { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-accent bg-accent px-5 py-2 text-sm font-semibold text-accent-ink transition-all hover:brightness-110 active:scale-[.96] disabled:opacity-50 cursor-pointer; }
+  .btn-lime { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-lime px-5 py-2 text-sm font-semibold text-forest transition-all hover:brightness-105 active:scale-[.96] disabled:opacity-50 cursor-pointer; }
+  .btn-danger { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-bad/40 bg-surface px-4 py-2 text-sm font-medium text-bad transition-all hover:bg-bad/5 active:scale-[.96] disabled:opacity-50 cursor-pointer; }
+  .input { @apply min-h-11 w-full rounded-2xl border border-line bg-surface px-4 py-2.5 text-base outline-none sm:text-[15px] transition-[border-color,box-shadow]; }
+  .input:focus { border-color: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-lime) 45%, transparent); }
+  .label { @apply mb-1.5 block text-[13px] font-semibold text-muted; }
+  .badge { @apply inline-flex items-center gap-1 rounded-full border border-transparent bg-sunken px-2.5 py-0.5 text-xs font-medium text-muted; }
+  .chip { @apply inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-3.5 text-[13px] font-medium text-ink transition-all active:scale-[.96]; }
+  .chip[aria-current="true"], .chip-on { @apply border-accent bg-accent text-accent-ink; }
+  .h1 { font-family: var(--font-display); letter-spacing: -0.045em; @apply text-[34px] font-extrabold leading-[1.02] sm:text-[46px]; }
+  .h2 { font-family: var(--font-display); letter-spacing: -0.02em; @apply text-[18px] font-bold; }
   .display { font-family: var(--font-display); }
+  .hand { font-family: var(--font-hand); @apply font-semibold text-accent; }
+  .eyebrow { @apply text-[12px] font-semibold uppercase tracking-[.08em] text-muted; }
 }
+
+/* ---------- motion ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(.92); } }
+.page-in { animation: rise .45s cubic-bezier(.2,.9,.3,1) backwards; }
+.stagger > * { animation: rise .5s cubic-bezier(.2,.9,.3,1) backwards; }
+.stagger > :nth-child(2) { animation-delay: .04s; } .stagger > :nth-child(3) { animation-delay: .08s; }
+.stagger > :nth-child(4) { animation-delay: .12s; } .stagger > :nth-child(5) { animation-delay: .16s; }
+.stagger > :nth-child(6) { animation-delay: .2s; } .stagger > :nth-child(7) { animation-delay: .24s; }
+.stagger > :nth-child(n+8) { animation-delay: .28s; }
+.lift { transition: transform .2s cubic-bezier(.2,.9,.3,1), box-shadow .2s; }
+@media (hover: hover) { .lift:hover { transform: translateY(-2px); box-shadow: 0 1px 0 rgb(8 72 45 / .03), 0 18px 34px -18px rgb(8 72 45 / .35); } }
+.lift:active { transform: scale(.985); }
+.no-scrollbar { scrollbar-width: none; } .no-scrollbar::-webkit-scrollbar { display: none; }
+.dropdown-in { animation: pop-in .16s cubic-bezier(.2,.9,.3,1) both; transform-origin: top; }
 
 /* ---------- Hiredly landing / login (Reelmark-based hero) ---------- */
 .hl { position: relative; min-height: 100dvh; overflow: clip; background: #F5F8EF; color: #101410; font-family: var(--font-sans); --u: min(calc(100vw / 1440), calc(100dvh / 1080)); }

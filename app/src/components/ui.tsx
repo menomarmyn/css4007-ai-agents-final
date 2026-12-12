@@ -22,14 +22,26 @@ export function ScoreRing({ score, method, size = 48 }: { score: number | null; 
   );
 }
 
+/** Match score as a tile with the number large — the same shape as the cards on the landing page. */
+export function ScoreTile({ score, method, size = 52 }: { score: number | null; method?: string | null; size?: number }) {
+  const label = score == null ? "Ещё не оценена" : `Совпадение ${score} из 100${method === "ai" ? ", оценка AI" : ", базовая оценка"}`;
+  const look = score == null ? "bg-sunken text-muted" : score >= 75 ? "bg-forest text-lime" : score >= 50 ? "bg-mint text-forest" : "bg-sunken text-muted";
+  return (
+    <div role="img" aria-label={label} title={label} className={clsx("relative grid shrink-0 place-items-center rounded-[16px]", look)} style={{ width: size, height: size }}>
+      <span className="display font-extrabold tabular-nums tracking-[-0.05em]" style={{ fontSize: size * 0.42, lineHeight: 1 }}>{score ?? "–"}</span>
+      {method === "ai" && <span className="absolute -bottom-1 -right-1 rounded-full border-2 border-surface bg-lime px-1 text-[8px] font-extrabold leading-3 text-forest">AI</span>}
+    </div>
+  );
+}
+
 /** @deprecated kept for compatibility */
-export const ScoreBadge = ({ score, method }: { score: number | null; method?: string | null }) => <ScoreRing score={score} method={method} size={40} />;
+export const ScoreBadge = ({ score, method }: { score: number | null; method?: string | null }) => <ScoreTile score={score} method={method} size={46} />;
 
 export function Stat({ label, value, href, hint }: { label: string; value: ReactNode; href?: string; hint?: string }) {
   const body = (
-    <div className="card h-full transition-colors hover:border-accent/40">
+    <div className="card lift h-full">
       <div className="text-[13px] text-muted">{label}</div>
-      <div className="display mt-1 text-2xl font-semibold tabular-nums">{value}</div>
+      <div className="display mt-1 text-[28px] font-extrabold tracking-[-0.04em] tabular-nums">{value}</div>
       {hint && <div className="mt-1 text-xs text-muted">{hint}</div>}
     </div>
   );
@@ -38,20 +50,22 @@ export function Stat({ label, value, href, hint }: { label: string; value: React
 
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-2xl border border-dashed border-line px-5 py-10 text-center">
-      <div className="font-semibold">{title}</div>
+    <div className="rounded-[24px] border-2 border-dashed border-accent/25 px-5 py-12 text-center">
+      <svg aria-hidden viewBox="0 0 64 64" className="mx-auto mb-3 h-12 w-12"><circle cx="32" cy="20" r="7" fill="var(--color-lime)" /><path d="M17 36c3 9 9 13 15 13s12-4 15-13" fill="none" stroke="var(--color-accent)" strokeWidth="6" strokeLinecap="round" /></svg>
+      <div className="display text-[19px] font-bold tracking-tight">{title}</div>
       {children && <div className="mx-auto mt-1.5 max-w-sm text-sm text-muted">{children}</div>}
-      {action && <div className="mt-4 flex justify-center">{action}</div>}
+      {action && <div className="mt-5 flex justify-center">{action}</div>}
     </div>
   );
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+/** Page title in the landing style: big tight display type, optional handwritten note. */
+export function PageHeader({ title, subtitle, actions, note }: { title: string; subtitle?: ReactNode; actions?: ReactNode; note?: string }) {
   return (
-    <header className="mb-5 flex flex-wrap items-end justify-between gap-3 pt-2 md:mb-7">
+    <header className="mb-5 flex flex-wrap items-end justify-between gap-3 pt-2 md:mb-8">
       <div className="min-w-0">
-        <h1 className="h1">{title}</h1>
-        {subtitle && <div className="mt-1.5 text-sm text-muted">{subtitle}</div>}
+        <h1 className="h1">{title}{note && <span className="hand ml-2 inline-block -rotate-6 align-top text-[22px] tracking-normal sm:text-[26px]">{note}</span>}</h1>
+        {subtitle && <div className="mt-2 text-[15px] text-muted">{subtitle}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </header>
