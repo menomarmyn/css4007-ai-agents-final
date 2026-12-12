@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description: "Персональный AI-агент для поиска работы",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "Hiredly", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/icons/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192" }], apple: "/icons/apple-touch-icon.png" },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: light)", color: "#F5F8EF" }, { media: "(prefers-color-scheme: dark)", color: "#0B140F" }] };
 export const dynamic = "force-dynamic";

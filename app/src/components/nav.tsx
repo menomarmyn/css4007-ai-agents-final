@@ -55,11 +55,12 @@ export function Nav({ queueCount, unread }: { queueCount: number; unread: number
 
 /** Hiredly mark: a leaf-shaped tick — "you got the job" — on forest green. */
 export function HiredlyMark({ size = 30 }: { size?: number }) {
+  // Hiredly mark: a dot and an arc — a person who got hired, and a smile.
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden className="shrink-0">
-      <rect width="32" height="32" rx="10" fill="#08482D" />
-      <path d="M8.5 16.5l5 5L24 10.5" fill="none" stroke="#DAE7C7" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="24.2" cy="22.4" r="2.2" fill="#C8E86B" />
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden className="shrink-0">
+      <rect width="64" height="64" rx="18" fill="#08482D" />
+      <circle cx="32" cy="22" r="7" fill="#C8E86B" />
+      <path d="M17 36c3 9 9 13 15 13s12-4 15-13" fill="none" stroke="#DAE7C7" strokeWidth="7" strokeLinecap="round" />
     </svg>
   );
 }
