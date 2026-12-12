@@ -4,6 +4,7 @@ import { logActivity } from "@/lib/log";
 import { aiConfigured } from "./ai";
 import { getSettings } from "./state";
 import { handlers, tick } from "./jobs";
+import { archiveStaleVacancies } from "./archive";
 
 /**
  * Lease lock stored in a table. Works through connection poolers (Neon/PgBouncer),
@@ -55,6 +56,7 @@ export async function runAgentOnce(opts: { force?: boolean; trigger?: "schedule"
     const res = await withRunLock("agent", Math.ceil((opts.budgetMs ?? 900000) / 1000) + 60, async (): Promise<RunResult> => {
       await db.update(schema.searchRuns).set({ status: "interrupted", finishedAt: new Date() })
         .where(and(eq(schema.searchRuns.status, "running"), lt(schema.searchRuns.startedAt, new Date(Date.now() - 20 * 60000))));
+      await archiveStaleVacancies().catch((e) => logActivity("archive", `Архивация не удалась: ${(e as Error).message}`, "warn"));
       const due = await tick();
       let summary: unknown;
       if (due || opts.force) summary = await handlers.search({ trigger: opts.force ? "manual" : opts.trigger ?? "schedule" });

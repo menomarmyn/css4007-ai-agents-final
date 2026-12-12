@@ -6,7 +6,8 @@ import { SOURCE_LABELS, getAdapter } from "@/sources/registry";
 import { getSettings } from "@/core/state";
 import { ScoreRing, Meta, fmtDate, fmtSalary, FORMAT_LABEL } from "@/components/ui";
 import { ActionButton } from "@/components/action-button";
-import { queueVacancy, dismissVacancy, updateVacancyText } from "@/app/actions";
+import { queueVacancy, dismissVacancy, updateVacancyText, archiveVacancy, restoreVacancy } from "@/app/actions";
+import { ARCHIVE_REASON_LABEL, type ArchiveReason } from "@/core/archive";
 import { ExternalLink } from "lucide-react";
 
 const BREAKDOWN: Record<string, string> = { skills: "Навыки", title: "Должность", level: "Уровень", salary: "Зарплата", location: "Локация", format: "Формат", language: "Языки", experience: "Опыт", goals: "Цели", languages: "Языки" };
@@ -39,8 +40,14 @@ export default async function VacancyPage({ params }: { params: Promise<{ id: st
         <div className="mt-4 flex flex-wrap gap-2">
           {links.map((l) => <a key={l.id} href={l.url} target="_blank" rel="noopener noreferrer" className="btn"><ExternalLink size={14} />{SOURCE_LABELS[l.source] ?? l.source}</a>)}
           {app ? <Link href={`/queue?app=${app.id}`} className="btn-primary">Открыть заявку</Link> : <ActionButton action={queueVacancy.bind(null, id)} className="btn-primary">Подготовить отклик</ActionButton>}
-          {v.status !== "dismissed" && <ActionButton action={dismissVacancy.bind(null, id)}>Скрыть</ActionButton>}
+          {v.status !== "dismissed" && v.status !== "archived" && <ActionButton action={dismissVacancy.bind(null, id)}>Скрыть</ActionButton>}
+          {v.status === "archived" || v.status === "dismissed"
+            ? <ActionButton action={restoreVacancy.bind(null, id)}>Вернуть в активные</ActionButton>
+            : <ActionButton action={archiveVacancy.bind(null, id)}>В архив</ActionButton>}
         </div>
+        {v.status === "archived" && (
+          <p className="mt-3 text-sm text-muted">В архиве{v.archiveReason ? `: ${ARCHIVE_REASON_LABEL[v.archiveReason as ArchiveReason] ?? v.archiveReason}` : ""}{v.archivedAt ? `, ${fmtDate(v.archivedAt, s.timezone, false)}` : ""}</p>
+        )}
         <p className="mt-3 text-xs text-muted">{links.map((l) => getAdapter(l.source)?.applyNote).filter(Boolean)[0]}</p>
       </div>
 

@@ -12,6 +12,8 @@ import type { ToolSpec } from "./llm";
 export type VacancySummary = {
   id: string; title: string; company: string; score: number | null; location: string;
   workFormat: string | null; salary: string | null; applicationStatus: string | null;
+  /** Set only for archived vacancies: expired | removed | manual. */
+  archiveReason?: string | null;
 };
 
 export type VacancyDetails = VacancySummary & {
@@ -37,6 +39,7 @@ export const searchArgs = z.object({
   work_format: z.enum(["remote", "hybrid", "office"]).optional().describe("Формат работы"),
   only_unapplied: z.boolean().optional().describe("true — только вакансии, по которым ещё нет отклика"),
   limit: z.number().int().min(1).max(20).optional().describe("Сколько вакансий вернуть (1–20, по умолчанию 10)"),
+  archived: z.boolean().optional().describe("true — искать в архиве (неактуальные вакансии: старше 28 дней, снятые с публикации или убранные вручную). По умолчанию только активные"),
 }).strict();
 export type SearchArgs = z.infer<typeof searchArgs>;
 
@@ -56,7 +59,7 @@ type ToolDef = {
 
 export const TOOLS: Record<string, ToolDef> = {
   search_vacancies: {
-    description: "Ищет среди собранных агентом вакансий. Возвращает до 20 вакансий, отсортированных по баллу соответствия профилю. Используй, когда нужен список вакансий или нужно найти id вакансии.",
+    description: "Ищет среди собранных агентом вакансий. По умолчанию — только актуальные (неактуальные агент автоматически переносит в архив); с archived=true — в архиве. Возвращает до 20 вакансий, отсортированных по баллу соответствия профилю. Используй, когда нужен список вакансий или нужно найти id вакансии.",
     schema: searchArgs,
     run: async (args: SearchArgs, data) => {
       const items = await data.searchVacancies({ ...args, limit: args.limit ?? 10 });

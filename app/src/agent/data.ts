@@ -17,7 +17,10 @@ function salary(v: { salaryFrom: number | null; salaryTo: number | null; currenc
 }
 
 function summary(v: typeof V.$inferSelect, status: string | null): VacancySummary {
-  return { id: v.id, title: v.title, company: v.company, score: v.score, location: v.location, workFormat: v.workFormat, salary: salary(v), applicationStatus: status };
+  return {
+    id: v.id, title: v.title, company: v.company, score: v.score, location: v.location, workFormat: v.workFormat, salary: salary(v), applicationStatus: status,
+    ...(v.status === "archived" ? { archiveReason: v.archiveReason } : {}),
+  };
 }
 
 /** Escapes % and _ so a user query is matched literally inside ILIKE. */
@@ -25,7 +28,7 @@ const likeLiteral = (s: string) => `%${s.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
 
 export const dbAgentData: AgentData = {
   async searchVacancies(f: SearchArgs) {
-    const where: SQL[] = [inArray(V.status, ["new", "analyzing", "scored"])];
+    const where: SQL[] = [f.archived ? eq(V.status, "archived") : inArray(V.status, ["new", "analyzing", "scored"])];
     if (f.query) where.push(or(ilike(V.title, likeLiteral(f.query)), ilike(V.company, likeLiteral(f.query)))!);
     if (f.min_score !== undefined) where.push(gte(V.score, f.min_score));
     if (f.work_format) where.push(eq(V.workFormat, f.work_format));

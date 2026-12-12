@@ -15,6 +15,7 @@ import { getSettings, readSecret, updateSettings, writeSecret, ensureSources, ge
 import { createApplication, setStatus, bulkApprove, prepareMaterials } from "@/core/applications";
 import { importManual, scoreVacancy, rescoreAllHeuristic } from "@/core/pipeline";
 import { aiConfigured, aiExtractProfile } from "@/core/ai";
+import { archiveVacancy as archiveVacancyCore, restoreVacancy as restoreVacancyCore } from "@/core/archive";
 
 /** Server actions are reachable by POST; check the session in each one (defense in depth beyond middleware). */
 async function guard() {
@@ -121,6 +122,16 @@ export async function queueVacancy(id: string) {
 export async function dismissVacancy(id: string) {
   await guard();
   await db.update(schema.vacancies).set({ status: "dismissed" }).where(eq(schema.vacancies.id, id));
+  refresh();
+}
+export async function archiveVacancy(id: string) {
+  await guard();
+  await archiveVacancyCore(id, "manual");
+  refresh();
+}
+export async function restoreVacancy(id: string) {
+  await guard();
+  await restoreVacancyCore(id);
   refresh();
 }
 export async function updateVacancyText(id: string, f: FormData) {

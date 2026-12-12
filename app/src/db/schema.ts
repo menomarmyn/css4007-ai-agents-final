@@ -117,6 +117,8 @@ export const vacancies = pgTable("vacancies", {
   scoreDetails: jsonb("score_details").$type<ScoreDetails>(),
   scoredAt: timestamp("scored_at", { withTimezone: true }),
   seen: boolean("seen").default(false).notNull(),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  archiveReason: text("archive_reason"), // expired | removed | manual
 }, (t) => [
   uniqueIndex("vacancies_fingerprint_uq").on(t.fingerprint),
   index("vacancies_score_idx").on(t.score),
