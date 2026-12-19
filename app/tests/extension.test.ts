@@ -102,16 +102,12 @@ describe("hh site script", () => {
     expect(r).toMatchObject({ outcome: "needs_manual", detail: expect.stringContaining("тест") });
   });
 
-  it("in check mode fills the letter but does not press submit", async () => {
+  it("in check mode does not even press the first respond button (on hh it can submit at once)", async () => {
     let clicked = false;
-    const w = page(HH_VACANCY, "https://hh.kz/vacancy/6", "hh.js", (w) => on(w, '[data-qa="vacancy-response-link-top"]', () => {
-      add(w, HH_POPUP.replace(" hidden", ""));
-      on(w, '[data-qa="vacancy-response-submit-popup"]', () => { clicked = true; });
-    }));
+    const w = page(HH_VACANCY, "https://hh.kz/vacancy/6", "hh.js", (w) => on(w, '[data-qa="vacancy-response-link-top"]', () => { clicked = true; }));
     const r = await w.HL.sites.hh.run(w.document, job, { autoSubmit: false });
     expect(r.outcome).toBe("dry_run");
     expect(clicked).toBe(false);
-    expect((w.document.querySelector("textarea") as HTMLTextAreaElement).value).toBe(job.coverLetter);
   });
 });
 

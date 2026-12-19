@@ -31,6 +31,8 @@
       if (!btn) return HL.done("needs_manual", "на странице нет кнопки «Откликнуться»");
       const href = btn.getAttribute("href") || "";
       if (btn.tagName === "A" && /^https?:/i.test(href) && !/\bhh\.(kz|ru)\b/i.test(href)) return HL.done("needs_manual", "отклик на сайте работодателя");
+      // On hh the first click can submit at once (one resume, no letter required), so check mode stops here.
+      if (!opts.autoSubmit) return HL.done("dry_run", "кнопка «Откликнуться» найдена; в режиме проверки её не нажимаю — на hh первый клик может сразу отправить отклик");
       await HL.pause();
       HL.click(btn);
     }
