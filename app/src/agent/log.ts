@@ -34,3 +34,8 @@ export function memoryToolLogger(): ToolLogger & { entries: ToolLogEntry[] } {
   fn.entries = entries;
   return fn;
 }
+
+/** One JSON line per entry on stdout — used by the web chat, where the file system is read-only (Vercel logs keep it). */
+export function consoleToolLogger(requestId: string): ToolLogger {
+  return (e) => console.log(redact(JSON.stringify({ ts: new Date().toISOString(), source: "agent-chat", request: requestId, ...e })));
+}

@@ -249,10 +249,15 @@ export const aiUsage = pgTable("ai_usage", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+export type ChatTraceItem = { tool: string; args: unknown; ok: boolean; error?: string; ms: number };
+
 export const chatMessages = pgTable("chat_messages", {
   id: serial("id").primaryKey(),
   role: text("role").notNull(), // user | assistant
   content: text("content").notNull(),
   pendingAction: jsonb("pending_action").$type<{ tool: string; args: Record<string, unknown> } | null>(),
+  /** assistant turns: which tools the agent called (shown in the chat UI) and why the loop stopped */
+  trace: jsonb("trace").$type<ChatTraceItem[] | null>(),
+  stopReason: text("stop_reason"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });

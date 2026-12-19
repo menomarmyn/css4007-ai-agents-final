@@ -2,11 +2,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { Home, Briefcase, Inbox, ListChecks, User, Plug, Settings, Bell } from "lucide-react";
+import { Home, Briefcase, Inbox, ListChecks, User, Plug, Settings, Bell, MessageCircle } from "lucide-react";
 
 const ITEMS = [
   { href: "/", label: "Главная", icon: Home, mobile: true },
   { href: "/vacancies", label: "Вакансии", icon: Briefcase, mobile: true },
+  { href: "/chat", label: "Чат", icon: MessageCircle, mobile: true },
   { href: "/queue", label: "Отклики", icon: Inbox, mobile: true },
   { href: "/tracker", label: "Трекер", icon: ListChecks, mobile: true },
   { href: "/profile", label: "Профиль", icon: User, mobile: false },
@@ -55,8 +56,8 @@ export function Nav({ queueCount, unread }: { queueCount: number; unread: number
 
       {/* phone: tab bar */}
       <nav className="fixed inset-x-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] z-30 md:hidden" aria-label="Основная навигация">
-        <div className="relative grid grid-cols-5 rounded-full bg-forest p-1.5 shadow-[0_14px_34px_-10px_rgba(8,72,45,.55)]">
-          {idx >= 0 && <span aria-hidden className="absolute inset-y-1.5 left-1.5 w-[calc((100%-12px)/5)] rounded-full bg-lime transition-transform duration-300 [transition-timing-function:cubic-bezier(.2,.9,.3,1.2)]" style={{ transform: `translateX(${idx * 100}%)` }} />}
+        <div className="relative grid grid-cols-6 rounded-full bg-forest p-1.5 shadow-[0_14px_34px_-10px_rgba(8,72,45,.55)]">
+          {idx >= 0 && <span aria-hidden className="absolute inset-y-1.5 left-1.5 w-[calc((100%-12px)/6)] rounded-full bg-lime transition-transform duration-300 [transition-timing-function:cubic-bezier(.2,.9,.3,1.2)]" style={{ transform: `translateX(${idx * 100}%)` }} />}
           {mobile.map(({ href, label, icon: Icon }, i) => {
             const on = i === idx;
             return (

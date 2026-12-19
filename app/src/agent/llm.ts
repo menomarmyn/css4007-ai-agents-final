@@ -52,7 +52,7 @@ export const agentReasoningEffort = () => process.env.AGENT_REASONING_EFFORT || 
 export function openAiLlm(opts: OpenAiOptions = {}): Llm {
   const apiKey = opts.apiKey ?? process.env.OPENAI_API_KEY;
   const model = opts.model ?? agentModel();
-  const baseUrl = opts.baseUrl ?? "https://api.openai.com/v1";
+  const baseUrl = opts.baseUrl ?? process.env.OPENAI_BASE_URL ?? "https://api.openai.com/v1";
   const f = opts.fetchImpl ?? fetch;
   const maxRetries = opts.maxRetries ?? 1;
   const effort = opts.reasoningEffort ?? agentReasoningEffort();

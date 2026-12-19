@@ -15,6 +15,13 @@
       "when": 1797036143415,
       "tag": "0001_vacancy_archive",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797696888704,
+      "tag": "0002_chat_trace",
+      "breakpoints": true
     }
   ]
 }
