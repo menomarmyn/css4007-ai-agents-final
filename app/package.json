@@ -19,7 +19,8 @@
     "e2e": "node scripts/e2e.cjs",
     "bundle-worker": "node scripts/bundle-worker.mjs",
     "agent-once": "node dist/agent-once.mjs",
-    "e2e:batch": "node scripts/e2e-batch.cjs"
+    "e2e:batch": "node scripts/e2e-batch.cjs",
+    "eval": "tsx --env-file-if-exists=.env scripts/agent-eval.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0",
