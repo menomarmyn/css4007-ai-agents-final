@@ -72,6 +72,8 @@ export const settings = pgTable("settings", {
   quietHoursEnd: integer("quiet_hours_end"),
   /** sha256 of the browser-extension key; the key itself is shown once and never stored */
   extTokenHash: text("ext_token_hash"),
+  /** run keyless sources that fit the profile (core/source-plan.ts) without switching them on by hand */
+  autoSources: boolean("auto_sources").default(true).notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 

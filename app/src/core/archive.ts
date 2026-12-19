@@ -32,7 +32,7 @@ const FINISHED_APPLICATION = new Set(["rejected", "closed", "archived"]);
 const ACTIVE_VACANCY = new Set(["new", "analyzing", "scored"]);
 
 /** Sources whose search returns their complete current list of postings. */
-export const FULL_LIST_SOURCES: ReadonlySet<string> = new Set(ADAPTERS.filter((a) => a.returnsAll).map((a) => a.key));
+export const FULL_LIST_SOURCES: ReadonlySet<string> = new Set(ADAPTERS.filter((a) => a.returnsAll && !a.partialFeed).map((a) => a.key));
 
 export type ArchiveInput = {
   status: string;

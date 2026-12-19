@@ -29,6 +29,13 @@
       "when": 1797697442060,
       "tag": "0003_browser_extension",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797698355737,
+      "tag": "0004_auto_sources",
+      "breakpoints": true
     }
   ]
 }

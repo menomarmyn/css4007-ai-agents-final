@@ -14,6 +14,8 @@ const vac = (over: Partial<ArchiveInput> = {}): ArchiveInput => ({
 describe("archive rules", () => {
   it("full-list sources are the company career sites and Remotive", () => {
     expect([...FULL_LIST_SOURCES].sort()).toEqual(["ashby", "greenhouse", "lever", "remotive"]);
+    // recent-slice feeds (Remote OK, WWR, Working Nomads, Arbeitnow) must not archive a job just because it scrolled out
+    for (const k of ["remoteok", "weworkremotely", "workingnomads", "arbeitnow"]) expect(FULL_LIST_SOURCES.has(k)).toBe(false);
   });
 
   it("keeps a fresh vacancy that is still listed", () => {

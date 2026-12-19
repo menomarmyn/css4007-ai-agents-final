@@ -3,7 +3,11 @@ import { linkedinSearchUrls } from "@/sources/linkedin";
 import { asList } from "@/sources/util";
 import { ensureSources, getProfile, getSettings, readSecret } from "@/core/state";
 import { buildQuery } from "@/core/pipeline";
-import { saveSource, importVacancy } from "@/app/actions";
+import { saveSource, importVacancy, setAutoSources } from "@/app/actions";
+import { planSources, remoteFit } from "@/core/source-plan";
+import { userLanguages } from "@/core/language";
+import { userCountryCodes } from "@/core/geo";
+import { Sparkles, Check, Minus, Plug as PlugIcon } from "lucide-react";
 import { PageHeader, fmtDate } from "@/components/ui";
 import { ExternalLink } from "lucide-react";
 
@@ -12,16 +16,50 @@ const STATUS: Record<string, string> = { ok: "работает", error: "оши�
 export default async function SourcesPage() {
   const rows = await ensureSources();
   const s = await getSettings();
-  const q = buildQuery(await getProfile());
+  const profile = await getProfile();
+  const q = buildQuery(profile);
+  const plan = planSources(profile);
+  const fit = remoteFit(profile);
+  const langs = [...userLanguages(profile.languages)];
+  const countries = userCountryCodes(q);
+  const nameOf = (k: string) => ADAPTERS.find((a) => a.key === k)?.name ?? k;
   return (
     <div className="space-y-4">
       <PageHeader title="Источники" note="откуда вакансии" subtitle="Каждый источник подключается отдельно. Используются только официальные и разрешённые способы." />
+      <section className="card space-y-3">
+        <div className="flex items-center gap-2"><Sparkles size={18} className="text-accent" /><h2 className="h2">Подбор под профиль</h2></div>
+        <p className="text-sm text-muted">
+          Страна: <b className="text-ink">{countries.join(", ") || "не указана"}</b> · Языки: <b className="text-ink">{langs.join(", ") || "не указаны — фильтр по языку выключен"}</b> · Удалёнка: <b className="text-ink">{fit.wantsRemote && fit.friendly ? "да" : "нет"}</b> ({fit.reason}).
+          Вакансии на языке, которого нет в профиле, и удалённые вакансии, закрытые для вашей страны, отсеиваются до оценки.
+        </p>
+        <form action={setAutoSources} className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="autoSources" defaultChecked={s.autoSources} />Подключать подходящие источники без ключа автоматически</label>
+          <button className="btn !min-h-9">Сохранить</button>
+        </form>
+        <ul className="divide-y divide-line">
+          {plan.map((p) => {
+            const row = rows.find((r) => r.key === p.key);
+            const on = row?.enabled || (s.autoSources && p.auto);
+            return (
+              <li key={p.key} className="flex items-start gap-3 py-2.5 text-sm">
+                <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full ${on ? "bg-forest text-lime" : p.recommended ? "bg-mint text-forest" : "bg-sunken text-muted"}`}>{on ? <Check size={14} strokeWidth={3} /> : p.recommended ? <PlugIcon size={13} /> : <Minus size={14} />}</span>
+                <div className="min-w-0 flex-1">
+                  <a href={`#src-${p.key}`} className="font-semibold hover:text-accent">{nameOf(p.key)}</a>
+                  <span className="ml-2 text-xs font-semibold text-muted">{on ? (row?.enabled ? "включён" : "включён автоматически") : p.recommended ? "рекомендуется подключить" : "не подходит"}</span>
+                  <div className="text-xs text-muted">{p.reason}</div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-xs text-muted">Не подключаются, потому что у них нет открытого API или правила запрещают автоматический сбор: enbek.kz, OLX Работа, Astana Hub, Хабр Карьера. Вакансии оттуда можно добавлять по ссылке ниже.</p>
+      </section>
       {ADAPTERS.map((a) => {
         const row = rows.find((r) => r.key === a.key)!;
         const secret = readSecret(row);
         const missing = a.checkConfig(row.config, secret);
         return (
-          <details key={a.key} className="card" open={a.key === "linkedin" || (row.enabled && !!missing)}>
+          <details key={a.key} id={`src-${a.key}`} className="card" open={a.key === "linkedin" || (row.enabled && !!missing)}>
             <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2">
               <span className={`h-2 w-2 rounded-full ${!row.enabled ? "bg-line" : row.lastStatus === "error" ? "bg-bad" : row.lastStatus === "ok" ? "bg-good" : "bg-warn"}`} />
               <span className="font-medium">{a.name}</span>

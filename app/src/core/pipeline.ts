@@ -1,3 +1,6 @@
+import { planSources } from "./source-plan";
+import { userLanguages, languageFit } from "./language";
+import { userCountryCodes, remoteAllowed } from "./geo";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { logActivity } from "@/lib/log";
@@ -105,7 +108,7 @@ export async function scoreVacancy(vacancyId: string, opts: { ai?: boolean; prep
   return { score: res.score, method };
 }
 
-export type SearchSummary = { runId: number; found: number; created: number; merged: number; perSource: Record<string, { status: string; found: number; error?: string }> };
+export type SearchSummary = { runId: number; found: number; created: number; merged: number; perSource: Record<string, { status: string; found: number; filtered?: number; auto?: boolean; error?: string }> };
 
 export async function runSearch(trigger: "schedule" | "manual" | "chat", override?: Partial<SearchQuery>): Promise<SearchSummary> {
   const settings = await getSettings();
@@ -116,10 +119,15 @@ export async function runSearch(trigger: "schedule" | "manual" | "chat", overrid
   const perSource: SearchSummary["perSource"] = {};
   let found = 0, created = 0, merged = 0, anyOk = false;
   const newIds: string[] = [];
+  // Sources that fit the profile run even if not switched on by hand (remote boards for remote-friendly roles, etc.)
+  const autoKeys = new Set(settings.autoSources ? planSources(profile).filter((p) => p.auto).map((p) => p.key) : []);
+  const langs = userLanguages(profile.languages);
+  const countries = userCountryCodes(query);
 
   for (const adapter of ADAPTERS) {
     const row = rows.find((r) => r.key === adapter.key);
-    if (!row?.enabled || !adapter.search) continue;
+    const auto = !row?.enabled && autoKeys.has(adapter.key);
+    if (!row || (!row.enabled && !auto) || !adapter.search) continue;
     const secret = readSecret(row);
     const missing = adapter.checkConfig(row.config, secret);
     if (missing) { perSource[adapter.key] = { status: "not_configured", found: 0, error: missing }; continue; }
@@ -132,14 +140,16 @@ export async function runSearch(trigger: "schedule" | "manual" | "chat", overrid
         query, config: row.config, secret, state, fetch,
         setState: async (patch) => { Object.assign(state, patch); await db.update(schema.sources).set({ state }).where(eq(schema.sources.key, adapter.key)); },
       });
-      const relevant = items.filter((it) => it.title && it.url && (!adapter.returnsAll || matchesKeywords(it.title, query.keywords)));
+      const matching = items.filter((it) => it.title && it.url && (!adapter.returnsAll || matchesKeywords(it.title, query.keywords)));
+      // language the user can work in; remote jobs open to the user's country
+      const relevant = matching.filter((it) => languageFit(it, langs).ok && (it.workFormat !== "remote" || remoteAllowed(it.location, countries)));
       for (const it of relevant) {
         const r = await upsertVacancy(it);
         if (r.status === "created") { created++; newIds.push(r.id); } else if (r.status === "merged") merged++;
       }
       found += relevant.length;
       anyOk = true;
-      perSource[adapter.key] = { status: "ok", found: relevant.length };
+      perSource[adapter.key] = { status: "ok", found: relevant.length, filtered: matching.length - relevant.length, ...(auto ? { auto: true } : {}) };
       await db.update(schema.sources).set({ lastRunAt: new Date(), lastStatus: "ok", lastError: null, consecutiveFailures: 0 }).where(eq(schema.sources.key, adapter.key));
     } catch (e) {
       const err = e instanceof SourceError ? e : new SourceError((e as Error).message ?? String(e));

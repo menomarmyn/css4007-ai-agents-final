@@ -1,0 +1,1 @@
+ALTER TABLE "settings" ADD COLUMN "auto_sources" boolean DEFAULT true NOT NULL;

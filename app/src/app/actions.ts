@@ -306,3 +306,11 @@ export async function revokeExtensionKey() {
   await logActivity("extension", "Ключ расширения отозван");
   revalidatePath("/settings");
 }
+
+/** Sources page: run sources that fit the profile automatically, or only those switched on by hand. */
+export async function setAutoSources(formData: FormData) {
+  await guard();
+  await updateSettings({ autoSources: formData.get("autoSources") === "on" });
+  await logActivity("settings", formData.get("autoSources") === "on" ? "Включён автоподбор источников под профиль" : "Автоподбор источников выключен");
+  refresh();
+}

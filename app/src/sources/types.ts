@@ -54,6 +54,8 @@ export type SourceAdapter = {
   applyNote: string;
   /** Adapter returns all postings (e.g. a company board); pipeline filters by keywords. */
   returnsAll?: boolean;
+  /** The feed is only a recent slice of the board (not every open posting): a job missing from it is not "removed". */
+  partialFeed?: boolean;
   minIntervalMinutes: number;
   configFields: Field[];
   secretFields: Field[];
