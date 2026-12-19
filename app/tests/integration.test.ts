@@ -140,6 +140,26 @@ describe("browser extension queue (server rules)", () => {
     expect((await extQueue()).jobs).toEqual([]);
   });
 
+  it("auto mode hands out unapproved product vacancies with a letter, product roles first, and the server cooldown", async () => {
+    await getPool().query("truncate applications, application_events cascade");
+    await getPool().query(`update profile set desired_titles = '{"Product Manager"}' where id = 1`);
+    await updateSettings({ applyMode: "auto", autoApplyMinScore: 0, extOnlyDesiredTitles: true, extMinDelayMin: 3, extMaxDelayMin: 7, dailyApplyLimit: 10, agentPaused: false });
+    const mk = async (ext: string, title: string) => {
+      const v = await upsertVacancy({ ...base, title, source: "hh", externalId: ext, url: `https://hh.kz/vacancy/${ext}` });
+      const { app } = await createApplication(v.id);
+      await db.update(schema.applications).set({ coverLetter: "Здравствуйте!" }).where(eq(schema.applications.id, app.id));
+      return app.id;
+    };
+    const pm = await mk("7201", "Product Manager");
+    await mk("7202", "Менеджер по продажам");
+    const q = await extQueue();
+    expect(q.jobs.map((j) => j.id)).toEqual([pm]);
+    expect(q.cooldown).toEqual({ minSec: 180, maxSec: 420 });
+    await updateSettings({ applyMode: "manual" });
+    expect((await extQueue()).jobs).toEqual([]);
+    await updateSettings({ applyMode: "confirm" });
+  });
+
   it("accepts only the current key", async () => {
     await updateSettings({ extTokenHash: hashExtToken("hl_secret") });
     const s = (await db.select().from(schema.settings))[0];

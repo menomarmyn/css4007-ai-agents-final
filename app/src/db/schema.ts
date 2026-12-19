@@ -74,6 +74,11 @@ export const settings = pgTable("settings", {
   extTokenHash: text("ext_token_hash"),
   /** run keyless sources that fit the profile (core/source-plan.ts) without switching them on by hand */
   autoSources: boolean("auto_sources").default(true).notNull(),
+  /** browser extension: random pause between applications, minutes */
+  extMinDelayMin: integer("ext_min_delay_min").default(2).notNull(),
+  extMaxDelayMin: integer("ext_max_delay_min").default(5).notNull(),
+  /** auto mode applies only to vacancies whose title matches the desired titles in the profile */
+  extOnlyDesiredTitles: boolean("ext_only_desired_titles").default(true).notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 

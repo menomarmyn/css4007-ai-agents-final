@@ -4,7 +4,6 @@ const status = (t, bad) => { $("status").textContent = t; $("status").style.colo
 
 const cfg = { ...DEFAULTS, ...(await chrome.storage.sync.get(Object.keys(DEFAULTS))) };
 $("baseUrl").value = cfg.baseUrl; $("token").value = cfg.token; $("autoSubmit").checked = cfg.autoSubmit;
-$("minDelaySec").value = cfg.minDelaySec; $("maxDelaySec").value = cfg.maxDelaySec;
 
 $("save").onclick = async () => {
   const baseUrl = normalizeBaseUrl($("baseUrl").value);
@@ -14,8 +13,6 @@ $("save").onclick = async () => {
   if (!granted) return status("Без доступа к адресу Hiredly расширение не сможет работать", true);
   await chrome.storage.sync.set({
     baseUrl, token: $("token").value.trim(), autoSubmit: $("autoSubmit").checked,
-    minDelaySec: Math.max(30, Number($("minDelaySec").value) || DEFAULTS.minDelaySec),
-    maxDelaySec: Math.max(30, Number($("maxDelaySec").value) || DEFAULTS.maxDelaySec),
   });
   status("Проверяю…");
   chrome.runtime.sendMessage({ type: "ping" }, (r) => status(r?.ok ? "Подключено к Hiredly ✓" : `Ошибка: ${r?.error || "нет ответа"}`, !r?.ok));

@@ -35,7 +35,14 @@ export const handlers: Record<string, (data: Record<string, unknown>) => Promise
     const src = await primarySource(app.vacancyId);
     const autoOk = s.applyMode === "auto" && !s.agentPaused && (v.score ?? 0) >= s.autoApplyMinScore && !!src && canAutoApply(src.source)
       && (s.autoAllowedSources.length === 0 || s.autoAllowedSources.includes(src.source));
-    if (autoOk) {
+    // hh / LinkedIn have no apply API: in auto mode the browser extension sends these, no approval needed
+    const { autoApproves, EXT_SOURCES } = await import("./ext");
+    const { getProfile } = await import("./state");
+    const extAuto = !autoOk && s.applyMode === "auto" && !!src && (EXT_SOURCES as readonly string[]).includes(src.source)
+      && autoApproves({ score: v.score, title: v.title, coverLetter: app.coverLetter }, s, (await getProfile()).desiredTitles);
+    if (extAuto) {
+      await setStatus(app.id, "ready", { actor: "agent", note: "Автоматический режим: отклик отправит расширение браузера" });
+    } else if (autoOk) {
       await setStatus(app.id, "ready", { actor: "agent", note: "Автоматический режим: критерии выполнены" });
       await dispatch(Q.submit, { applicationId: app.id }, { singletonKey: `submit:${app.id}`, retryLimit: 2 });
     } else {

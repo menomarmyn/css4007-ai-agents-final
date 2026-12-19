@@ -32,6 +32,12 @@ async function stop(message) {
   chrome.action.setBadgeText({ text: "" });
 }
 
+async function idle(min, why) {
+  await chrome.alarms.create(TICK, { when: Date.now() + min * 60000 });
+  const at = new Date(Date.now() + min * 60000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  await setState({ message: `${why} (в ${at})` });
+}
+
 async function scheduleNext(sec) {
   await chrome.alarms.create(TICK, { when: Date.now() + sec * 1000 });
   await setState({ message: `Следующий отклик через ~${Math.round(sec / 60) || 1} мин` });
@@ -51,11 +57,13 @@ async function tick() {
 
   let q;
   try { q = await api("/api/ext/queue"); } catch (e) { return stop(e.message); }
-  if (q.paused) return stop("Агент на паузе в Hiredly — расширение тоже остановлено");
-  if (!q.jobs?.length) return stop(q.limitLeft === 0 ? "Дневной лимит откликов исчерпан" : "Нет одобренных вакансий для отклика");
-
-  const job = q.jobs.find((j) => siteOf(j.url));
-  if (!job) return stop("В очереди нет вакансий с hh или LinkedIn");
+  if (q.cooldown) await setState({ cooldown: q.cooldown });
+  // Nothing to send right now: keep running and look again later (the run only ends with «Стоп»).
+  if (q.paused) return idle(30, "Агент на паузе в Hiredly — жду");
+  if (q.mode === "manual") return idle(60, "В Hiredly выбран режим «Только подготовка» — жду");
+  if (q.limitLeft === 0) return idle(60, "Дневной лимит откликов исчерпан — продолжу завтра");
+  const job = (q.jobs || []).find((j) => siteOf(j.url));
+  if (!job) return idle(30, q.mode === "auto" ? "Подходящих вакансий пока нет — проверю позже" : "Нет одобренных вакансий — проверю позже");
   const tab = await chrome.tabs.create({ url: job.url, active: false });
   await setState({ current: { job, tabId: tab.id, startedAt: Date.now(), loads: 0 }, message: `Откликаюсь: ${job.title} — ${job.company}` });
   chrome.action.setBadgeText({ text: "…" });
@@ -85,10 +93,17 @@ async function finish(job, result) {
   const why = stopReasonFor(result);
   if (why) return stop(why);
   if (!(await getState()).running) return;
-  await scheduleNext(result.outcome === "submitted" ? nextDelaySec(cfg.minDelaySec, cfg.maxDelaySec) : 20);
+  const cd = (await getState()).cooldown;
+  await scheduleNext(result.outcome === "submitted" ? nextDelaySec(cd?.minSec ?? cfg.minDelaySec, cd?.maxSec ?? cfg.maxDelaySec) : 20);
 }
 
 chrome.alarms.onAlarm.addListener((a) => { if (a.name === TICK) tick(); });
+
+// Chrome was restarted while a run was on: continue it (a half-done job tab is gone, so drop it).
+chrome.runtime.onStartup.addListener(async () => {
+  const s = await getState();
+  if (s.running) { await setState({ current: null }); chrome.alarms.create(TICK, { when: Date.now() + 15000 }); }
+});
 
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
   (async () => {

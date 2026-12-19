@@ -7,7 +7,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { JSDOM } from "jsdom";
 import { normalizeBaseUrl, nextDelaySec, stopReasonFor, siteOf, pushLog } from "../extension/lib.js";
-import { planOutcome, pickExtLink, extAuthorized, hashExtToken, MAX_ATTEMPTS } from "@/core/ext";
+import { planOutcome, pickExtLink, extAuthorized, hashExtToken, MAX_ATTEMPTS, orderExtCandidates, autoApproves } from "@/core/ext";
 
 const read = (f: string) => fs.readFileSync(path.join(__dirname, "..", "extension", "sites", f), "utf8");
 type Result = { outcome: string; detail: string };
@@ -47,6 +47,36 @@ describe("extension background logic", () => {
     expect(stopReasonFor({ outcome: "failed", detail: "форма не появилась" })).toBeNull();
     expect([siteOf("https://almaty.hh.kz/vacancy/1"), siteOf("https://www.linkedin.com/jobs/view/1/"), siteOf("https://evil.example/hh.kz")]).toEqual(["hh", "linkedin", null]);
     expect(pushLog(Array.from({ length: 50 }, () => ({})), { outcome: "x" }, 40)).toHaveLength(40);
+  });
+});
+
+describe("extension queue rules (auto mode, priorities)", () => {
+  const c = (id: string, status: string, score: number, title: string, coverLetter = "Письмо") => ({ id, status, score, title, coverLetter });
+  const rows = [
+    c("sales", "awaiting_approval", 90, "Менеджер по продажам"),
+    c("pm", "awaiting_approval", 74, "Product Manager"),
+    c("pm-low", "awaiting_approval", 60, "Junior Product Manager"),
+    c("pm-noletter", "awaiting_approval", 88, "Product Manager", ""),
+    c("approved", "manual_required", 50, "Office manager"),
+  ];
+  const desired = ["Product Manager", "Business Development Manager"];
+
+  it("confirm mode: only applications the user approved", () => {
+    expect(orderExtCandidates(rows, { applyMode: "confirm", autoApplyMinScore: 70, extOnlyDesiredTitles: true }, desired).map((r) => r.id)).toEqual(["approved"]);
+  });
+  it("auto mode: desired titles first; min score, a ready letter and the title filter apply to unapproved ones", () => {
+    const ids = orderExtCandidates(rows, { applyMode: "auto", autoApplyMinScore: 70, extOnlyDesiredTitles: true }, desired).map((r) => r.id);
+    expect(ids).toEqual(["pm", "approved"]); // sales: not a desired title; pm-low: below 70; pm-noletter: no letter yet
+  });
+  it("auto mode without the title filter still puts product roles ahead of higher-scored others", () => {
+    const ids = orderExtCandidates(rows, { applyMode: "auto", autoApplyMinScore: 70, extOnlyDesiredTitles: false }, desired).map((r) => r.id);
+    expect(ids).toEqual(["pm", "sales", "approved"]);
+  });
+  it("autoApproves uses the same rules", () => {
+    const rules = { applyMode: "auto", autoApplyMinScore: 70, extOnlyDesiredTitles: true };
+    expect(autoApproves({ score: 80, title: "Senior Product Manager", coverLetter: "x" }, rules, desired)).toBe(true);
+    expect(autoApproves({ score: 95, title: "Менеджер по продажам", coverLetter: "x" }, rules, desired)).toBe(false);
+    expect(autoApproves({ score: 95, title: "Product Manager", coverLetter: "x" }, { ...rules, applyMode: "confirm" }, desired)).toBe(false);
   });
 });
 

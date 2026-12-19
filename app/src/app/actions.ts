@@ -230,20 +230,15 @@ export async function completeReminder(id: string) {
 /* ---------------- settings ---------------- */
 export async function saveSettings(f: FormData) {
   await guard();
-  const mode = str(f, "applyMode");
   const clamp = (v: number | null, lo: number, hi: number, d: number) => (v == null ? d : Math.min(hi, Math.max(lo, v)));
   const cur = await getSettings();
   const interval = clamp(int(f, "searchIntervalMinutes"), 15, 1440, cur.searchIntervalMinutes);
   const qs = int(f, "quietHoursStart"), qe = int(f, "quietHoursEnd");
   await updateSettings({
-    applyMode: ["manual", "confirm", "auto"].includes(mode) ? mode : "confirm",
     searchIntervalMinutes: interval,
     nextSearchAt: new Date(Math.min(cur.nextSearchAt?.getTime() ?? Infinity, Date.now() + interval * 60000)),
     highMatchScore: clamp(int(f, "highMatchScore"), 0, 100, 75),
     autoQueueMinScore: clamp(int(f, "autoQueueMinScore"), 0, 101, 70),
-    autoApplyMinScore: clamp(int(f, "autoApplyMinScore"), 0, 101, 85),
-    dailyApplyLimit: clamp(int(f, "dailyApplyLimit"), 0, 100, 10),
-    autoAllowedSources: f.getAll("autoAllowedSources").map(String).slice(0, 20),
     aiEnabled: f.get("aiEnabled") === "on",
     aiMonthlyBudgetUsd: String(Math.max(0, Math.min(1000, Number(str(f, "aiMonthlyBudgetUsd")) || 0))),
     timezone: str(f, "timezone", 64) || "Asia/Almaty",
@@ -312,5 +307,23 @@ export async function setAutoSources(formData: FormData) {
   await guard();
   await updateSettings({ autoSources: formData.get("autoSources") === "on" });
   await logActivity("settings", formData.get("autoSources") === "on" ? "Включён автоподбор источников под профиль" : "Автоподбор источников выключен");
+  refresh();
+}
+
+/** Settings → «Автоотклики»: mode, daily limit, pause between applications, minimum score, title filter. */
+export async function saveAutoApply(f: FormData) {
+  await guard();
+  const clamp = (v: number | null, lo: number, hi: number, d: number) => (v == null ? d : Math.min(hi, Math.max(lo, v)));
+  const mode = str(f, "applyMode");
+  const min = clamp(int(f, "extMinDelayMin"), 1, 240, 2);
+  const max = Math.max(min, clamp(int(f, "extMaxDelayMin"), 1, 480, 5));
+  await updateSettings({
+    applyMode: ["manual", "confirm", "auto"].includes(mode) ? mode : "confirm",
+    dailyApplyLimit: clamp(int(f, "dailyApplyLimit"), 0, 100, 10),
+    autoApplyMinScore: clamp(int(f, "autoApplyMinScore"), 0, 100, 70),
+    extMinDelayMin: min, extMaxDelayMin: max,
+    extOnlyDesiredTitles: f.get("extOnlyDesiredTitles") === "on",
+  });
+  await logActivity("settings", `Автоотклики: режим ${mode}, до ${int(f, "dailyApplyLimit")} в день, пауза ${min}–${max} мин`);
   refresh();
 }

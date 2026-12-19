@@ -1,12 +1,11 @@
-import { ADAPTERS } from "@/sources/registry";
-import { getSettings } from "@/core/state";
+import { getProfile, getSettings } from "@/core/state";
 import { aiConfigured, aiProvider, monthSpendUsd, modelFast, modelSmart } from "@/core/ai";
 import { pushConfigured } from "@/core/notify";
 import { saveSettings } from "@/app/actions";
 import { PageHeader } from "@/components/ui";
 import { PushSetup } from "@/components/push-setup";
 import { LogoutButton } from "@/components/logout";
-import { ExtensionKey } from "@/components/extension-key";
+import { AutoApplyCard } from "@/components/auto-apply-card";
 import { headers } from "next/headers";
 import { extSubmittedToday } from "@/core/ext";
 import Link from "next/link";
@@ -20,6 +19,7 @@ export default async function SettingsPage() {
   const h = await headers();
   const appUrl = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000"}`;
   const extToday = await extSubmittedToday();
+  const profile = await getProfile();
   const N = ({ name, label, v, hint }: { name: string; label: string; v: number | string | null; hint?: string }) => (
     <div><label className="label">{label}</label><input name={name} defaultValue={v ?? ""} className="input" inputMode="numeric" />{hint && <p className="mt-1 text-xs text-muted">{hint}</p>}</div>
   );
@@ -32,20 +32,8 @@ export default async function SettingsPage() {
           return <Link key={href as string} href={href as string} className="flex items-center gap-3 border-b border-line px-4 py-3.5 text-[15px] font-medium last:border-0 active:bg-sunken"><span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-forest"><I size={18} /></span>{label as string}<ChevronRight size={18} className="ml-auto text-muted" /></Link>;
         })}
       </nav>
+      <AutoApplyCard s={s} extToday={extToday} desired={profile.desiredTitles} hasKey={!!s.extTokenHash} appUrl={appUrl} />
       <form action={saveSettings} className="space-y-4">
-        <div className="card space-y-3">
-          <div className="h2">Режим подачи откликов</div>
-          {[["manual", "Ручной", "Агент ищет вакансии и готовит материалы, ничего не отправляет."], ["confirm", "С подтверждением (рекомендуется)", "Отправка только после вашего одобрения в очереди."], ["auto", "Автоматический", "Агент сам отправляет подходящие заявки в пределах ограничений — только там, где источник это поддерживает и разрешает."]].map(([v, l, d]) => (
-            <label key={v} className="flex cursor-pointer gap-3 rounded-2xl border border-line p-3.5 text-sm transition-colors has-[:checked]:border-accent has-[:checked]:bg-mint/45"><input type="radio" name="applyMode" value={v} defaultChecked={s.applyMode === v} /><span><b>{l}</b><br /><span className="text-muted">{d}</span></span></label>
-          ))}
-          <p className="text-xs text-warn">Сейчас ни один подключённый источник не предоставляет соискателю разрешённого API для отправки (hh закрыл его 15.12.2025, у LinkedIn его нет). Поэтому отклики на этих сайтах подаёт расширение для браузера (ниже) в твоём аккаунте, а где оно не справляется — ты вручную; агент готовит письмо и открывает нужную страницу.</p>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <N name="autoApplyMinScore" label="Мин. балл для автоподачи" v={s.autoApplyMinScore} />
-            <N name="dailyApplyLimit" label="Лимит автоподач в день" v={s.dailyApplyLimit} />
-            <div><span className="label">Разрешённые источники для автоподачи</span><div className="flex flex-wrap gap-3 text-sm">{ADAPTERS.filter((a) => a.capabilities.apply).map((a) => <label key={a.key}><input type="checkbox" name="autoAllowedSources" value={a.key} defaultChecked={s.autoAllowedSources.includes(a.key)} /> {a.name}</label>)}{ADAPTERS.every((a) => !a.capabilities.apply) && <span className="text-xs text-muted">нет источников с поддержкой</span>}</div></div>
-          </div>
-          <p className="text-xs text-muted">Исключённые компании, должности и минимальная зарплата задаются в профиле и применяются ко всем режимам. Аварийная остановка — кнопка «Пауза» на главной.</p>
-        </div>
 
         <div className="card grid gap-3 sm:grid-cols-3">
           <div className="h2 sm:col-span-3">Поиск и оценка</div>
@@ -69,13 +57,6 @@ export default async function SettingsPage() {
         </div>
         <button className="btn-primary">Сохранить настройки</button>
       </form>
-      <div className="card space-y-3" id="extension">
-        <div className="h2">Расширение для браузера</div>
-        <p className="text-sm">Расширение Hiredly для Chrome само откликается на <b>одобренные</b> тобой вакансии на hh.kz и LinkedIn (Easy Apply) в твоём браузере: открывает вакансию, вставляет сопроводительное письмо и нажимает «Откликнуться». Если нужна анкета или внешний сайт — помечает заявку «нужно вручную».</p>
-        <p className="text-xs text-muted">Ограничения: не больше {s.dailyApplyLimit} откликов в день (поле «Лимит автоподач в день» выше), пауза между откликами, кнопка «Пауза» на главной останавливает и расширение. Сегодня отправлено расширением: <b>{extToday}</b>.</p>
-        <p className="text-xs text-warn">LinkedIn и hh запрещают автоматизацию в своих правилах — аккаунт могут ограничить. Используешь на свой риск; держи лимит небольшим.</p>
-        <ExtensionKey hasKey={!!s.extTokenHash} appUrl={appUrl} />
-      </div>
       <PushSetup publicKey={process.env.VAPID_PUBLIC_KEY ?? ""} configured={pushConfigured()} />
     </div>
   );
