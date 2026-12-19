@@ -92,3 +92,59 @@ describe("run lock (works through connection poolers)", () => {
     expect(await withRunLock("stale", 60, async () => "ok")).toEqual({ ran: true, value: "ok" });
   });
 });
+
+const { extQueue, extReport, hashExtToken, extAuthorized } = await import("@/core/ext");
+const { updateSettings } = await import("@/core/state");
+
+describe("browser extension queue (server rules)", () => {
+  async function approvedApp(ext: string, source = "hh") {
+    const v = await upsertVacancy({ ...base, title: `PM ${ext}`, source, externalId: ext, url: source === "hh" ? `https://hh.kz/vacancy/${ext}` : `https://www.linkedin.com/jobs/view/${ext}/` });
+    const { app } = await createApplication(v.id);
+    await setStatus(app.id, "manual_required", { actor: "user", note: "approved" });
+    return app.id;
+  }
+
+  it("hands out only approved hh/LinkedIn applications, respects pause and the daily limit", async () => {
+    await getPool().query("truncate applications, application_events cascade");
+    await updateSettings({ agentPaused: false, dailyApplyLimit: 1 });
+    const a = await approvedApp("7001");
+    const { app: { id: waiting } } = await createApplication((await upsertVacancy({ ...base, title: "Not approved", source: "hh", externalId: "7002", url: "https://hh.kz/vacancy/7002" })).id);
+    const q = await extQueue();
+    expect(q.jobs.map((j) => j.id)).toEqual([a]);
+    expect(q.jobs.map((j) => j.id)).not.toContain(waiting);
+    expect(q.jobs[0]).toMatchObject({ source: "hh", url: "https://hh.kz/vacancy/7001" });
+
+    await updateSettings({ agentPaused: true });
+    expect((await extQueue()).jobs).toEqual([]);
+    await updateSettings({ agentPaused: false });
+
+    await extReport(a, "submitted", "hh");
+    const [row] = await db.select().from(schema.applications).where(eq(schema.applications.id, a));
+    expect(row.status).toBe("submitted");
+    expect(row.submissionRef).toMatch(/^ext:hh:/);
+    await approvedApp("7003");
+    const after = await extQueue();
+    expect(after.limitLeft).toBe(0); // limit 1 reached today
+    expect(after.jobs).toEqual([]);
+    await updateSettings({ dailyApplyLimit: 10 });
+  });
+
+  it("needs_manual stops further tries; failed is retried once, then becomes manual", async () => {
+    await getPool().query("truncate applications, application_events cascade");
+    const m = await approvedApp("7101");
+    const f = await approvedApp("7102", "linkedin");
+    await extReport(m, "needs_manual", "hh", "тест работодателя");
+    await extReport(f, "failed", "linkedin");
+    expect((await extQueue()).jobs.map((j) => j.id)).toEqual([f]);
+    await extReport(f, "failed", "linkedin");
+    expect((await extQueue()).jobs).toEqual([]);
+  });
+
+  it("accepts only the current key", async () => {
+    await updateSettings({ extTokenHash: hashExtToken("hl_secret") });
+    const s = (await db.select().from(schema.settings))[0];
+    expect(extAuthorized("Bearer hl_secret", s.extTokenHash)).toBe(true);
+    expect(extAuthorized("Bearer hl_wrong", s.extTokenHash)).toBe(false);
+    expect(extAuthorized(null, s.extTokenHash)).toBe(false);
+  });
+});

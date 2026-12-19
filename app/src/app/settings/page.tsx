@@ -6,6 +6,9 @@ import { saveSettings } from "@/app/actions";
 import { PageHeader } from "@/components/ui";
 import { PushSetup } from "@/components/push-setup";
 import { LogoutButton } from "@/components/logout";
+import { ExtensionKey } from "@/components/extension-key";
+import { headers } from "next/headers";
+import { extSubmittedToday } from "@/core/ext";
 import Link from "next/link";
 import { User, Plug, Bell, ChevronRight } from "lucide-react";
 
@@ -14,6 +17,9 @@ const CATS: [string, string][] = [["match", "Подходящие ваканси
 export default async function SettingsPage() {
   const s = await getSettings();
   const spend = await monthSpendUsd();
+  const h = await headers();
+  const appUrl = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000"}`;
+  const extToday = await extSubmittedToday();
   const N = ({ name, label, v, hint }: { name: string; label: string; v: number | string | null; hint?: string }) => (
     <div><label className="label">{label}</label><input name={name} defaultValue={v ?? ""} className="input" inputMode="numeric" />{hint && <p className="mt-1 text-xs text-muted">{hint}</p>}</div>
   );
@@ -32,7 +38,7 @@ export default async function SettingsPage() {
           {[["manual", "Ручной", "Агент ищет вакансии и готовит материалы, ничего не отправляет."], ["confirm", "С подтверждением (рекомендуется)", "Отправка только после вашего одобрения в очереди."], ["auto", "Автоматический", "Агент сам отправляет подходящие заявки в пределах ограничений — только там, где источник это поддерживает и разрешает."]].map(([v, l, d]) => (
             <label key={v} className="flex cursor-pointer gap-3 rounded-2xl border border-line p-3.5 text-sm transition-colors has-[:checked]:border-accent has-[:checked]:bg-mint/45"><input type="radio" name="applyMode" value={v} defaultChecked={s.applyMode === v} /><span><b>{l}</b><br /><span className="text-muted">{d}</span></span></label>
           ))}
-          <p className="text-xs text-warn">Сейчас ни один подключённый источник не предоставляет соискателю разрешённого API для отправки (hh закрыл его 15.12.2025, у LinkedIn его нет). Поэтому в любом режиме отклики завершаются вручную — агент готовит всё и открывает нужную страницу.</p>
+          <p className="text-xs text-warn">Сейчас ни один подключённый источник не предоставляет соискателю разрешённого API для отправки (hh закрыл его 15.12.2025, у LinkedIn его нет). Поэтому отклики на этих сайтах подаёт расширение для браузера (ниже) в твоём аккаунте, а где оно не справляется — ты вручную; агент готовит письмо и открывает нужную страницу.</p>
           <div className="grid gap-3 sm:grid-cols-3">
             <N name="autoApplyMinScore" label="Мин. балл для автоподачи" v={s.autoApplyMinScore} />
             <N name="dailyApplyLimit" label="Лимит автоподач в день" v={s.dailyApplyLimit} />
@@ -63,6 +69,13 @@ export default async function SettingsPage() {
         </div>
         <button className="btn-primary">Сохранить настройки</button>
       </form>
+      <div className="card space-y-3" id="extension">
+        <div className="h2">Расширение для браузера</div>
+        <p className="text-sm">Расширение Hiredly для Chrome само откликается на <b>одобренные</b> тобой вакансии на hh.kz и LinkedIn (Easy Apply) в твоём браузере: открывает вакансию, вставляет сопроводительное письмо и нажимает «Откликнуться». Если нужна анкета или внешний сайт — помечает заявку «нужно вручную».</p>
+        <p className="text-xs text-muted">Ограничения: не больше {s.dailyApplyLimit} откликов в день (поле «Лимит автоподач в день» выше), пауза между откликами, кнопка «Пауза» на главной останавливает и расширение. Сегодня отправлено расширением: <b>{extToday}</b>.</p>
+        <p className="text-xs text-warn">LinkedIn и hh запрещают автоматизацию в своих правилах — аккаунт могут ограничить. Используешь на свой риск; держи лимит небольшим.</p>
+        <ExtensionKey hasKey={!!s.extTokenHash} appUrl={appUrl} />
+      </div>
       <PushSetup publicKey={process.env.VAPID_PUBLIC_KEY ?? ""} configured={pushConfigured()} />
     </div>
   );

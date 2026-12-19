@@ -288,3 +288,21 @@ export async function batchReject(appId: string) {
   await setStatus(appId, "archived", { actor: "user", note: "Отклонено в пакетном режиме" });
   refresh();
 }
+
+/* ---------------- browser extension ---------------- */
+/** Creates a new extension key (the old one stops working). The key is returned once; only its hash is stored. */
+export async function createExtensionKey(): Promise<string> {
+  await guard();
+  const { newExtToken, hashExtToken } = await import("@/core/ext");
+  const token = newExtToken();
+  await updateSettings({ extTokenHash: hashExtToken(token) });
+  await logActivity("extension", "Создан новый ключ для расширения браузера");
+  return token;
+}
+
+export async function revokeExtensionKey() {
+  await guard();
+  await updateSettings({ extTokenHash: null });
+  await logActivity("extension", "Ключ расширения отозван");
+  revalidatePath("/settings");
+}

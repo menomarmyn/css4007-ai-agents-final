@@ -1,0 +1,24 @@
+:root { --bg:#F5F8EF; --forest:#08482D; --mint:#DAE7C7; --lime:#C8E86B; --ink:#101410; --muted:#5E5E61; --line:#E1E8D6; --bad:#C23B2F; --warn:#9A6B00; }
+* { box-sizing: border-box; }
+body { margin:0; font: 14px/1.45 -apple-system, "Inter", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+.wrap { padding: 16px; }
+.brand { display:flex; align-items:center; gap:8px; font-weight:800; font-size:18px; letter-spacing:-.04em; }
+.card { background:#fff; border:1px solid var(--line); border-radius:18px; padding:12px 14px; margin-top:12px; }
+.hero { background: var(--forest); color:#F5F8EF; border-radius:20px; padding:14px; margin-top:12px; }
+.big { font-size:30px; font-weight:800; letter-spacing:-.05em; line-height:1; }
+.muted { color: var(--muted); font-size:12px; }
+button { font: inherit; border:0; border-radius:999px; padding:9px 16px; font-weight:600; cursor:pointer; }
+.go { background: var(--lime); color: var(--forest); }
+.stop { background:#fff; color: var(--bad); border:1px solid #f0c9c4; }
+.ghost { background:#fff; border:1px solid var(--line); }
+label { display:block; font-size:12px; font-weight:600; color: var(--muted); margin:10px 0 4px; }
+input[type=text], input[type=password], input[type=number] { width:100%; border:1px solid var(--line); border-radius:12px; padding:9px 11px; font: inherit; background:#fff; }
+.row { display:flex; gap:8px; align-items:center; }
+ul { list-style:none; padding:0; margin:0; }
+li { padding:7px 0; border-bottom:1px solid var(--line); font-size:12.5px; }
+li:last-child { border:0; }
+.tag { display:inline-block; border-radius:999px; padding:1px 8px; font-size:11px; font-weight:700; margin-right:6px; }
+.submitted, .already_applied { background: var(--mint); color: var(--forest); }
+.needs_manual, .dry_run, .skipped { background:#fff3d6; color: var(--warn); }
+.failed { background:#fbe4e1; color: var(--bad); }
+.note { font-size:12px; color: var(--warn); }

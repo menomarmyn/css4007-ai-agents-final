@@ -70,6 +70,8 @@ export const settings = pgTable("settings", {
     .default(["match", "approval", "submitted", "reply", "interview", "manual", "integration", "error", "reminder"]).notNull(),
   quietHoursStart: integer("quiet_hours_start"), // 0-23 local
   quietHoursEnd: integer("quiet_hours_end"),
+  /** sha256 of the browser-extension key; the key itself is shown once and never stored */
+  extTokenHash: text("ext_token_hash"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
@@ -163,6 +165,9 @@ export const applications = pgTable("applications", {
   idempotencyKey: text("idempotency_key"),
   snoozedUntil: timestamp("snoozed_until", { withTimezone: true }),
   notes: text("notes").default("").notNull(),
+  /** browser extension: last outcome (submitted | already_applied | needs_manual | failed) and attempts */
+  extStatus: text("ext_status"),
+  extAttempts: integer("ext_attempts").default(0).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (t) => [uniqueIndex("applications_vacancy_uq").on(t.vacancyId), index("applications_status_idx").on(t.status)]);
