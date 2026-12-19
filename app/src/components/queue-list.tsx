@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ExternalLink, Copy, Check } from "lucide-react";
@@ -13,7 +13,12 @@ export type QueueItem = {
   canAutoSubmit: boolean; applyNote: string; openUrl: string;
 };
 
-export function QueueList({ pending, manual, applyMode }: { pending: QueueItem[]; manual: QueueItem[]; applyMode: string }) {
+export function QueueList({ pending: allPending, manual: allManual, applyMode, focusId }: { pending: QueueItem[]; manual: QueueItem[]; applyMode: string; focusId?: string }) {
+  // "Открыть заявку" links here with ?app=<id>: that application is shown first, open, and scrolled to.
+  const focused = focusId ? [...allManual, ...allPending].find((i) => i.id === focusId) : undefined;
+  const pending = focused ? allPending.filter((i) => i.id !== focused.id) : allPending;
+  const manual = focused ? allManual.filter((i) => i.id !== focused.id) : allManual;
+  useEffect(() => { if (focused) document.getElementById(`app-${focused.id}`)?.scrollIntoView({ block: "start" }); }, [focused?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [sel, setSel] = useState<string[]>([]);
   const [pend, start] = useTransition();
   const router = useRouter();
@@ -25,6 +30,13 @@ export function QueueList({ pending, manual, applyMode }: { pending: QueueItem[]
   };
   return (
     <div className="space-y-6">
+      {focused && (
+        <section id={`app-${focused.id}`} className="scroll-mt-20">
+          <h2 className="h2 mb-3">Открытая заявка</h2>
+          <Card item={focused} applyMode={applyMode} focused />
+        </section>
+      )}
+      {focusId && !focused && <p className="rounded-2xl bg-sunken px-4 py-3 text-sm text-muted">Эта заявка уже не в очереди — её отправили или убрали в архив. Она есть в трекере.</p>}
       {manual.length > 0 && (
         <section>
           <h2 className="h2 mb-3">Завершите вручную <span className="text-muted">{manual.length}</span></h2>
@@ -57,14 +69,14 @@ function CopyBtn({ text, label }: { text: string; label: string }) {
   return <button type="button" className="btn text-xs" onClick={async () => { await navigator.clipboard.writeText(text); setOk(true); setTimeout(() => setOk(false), 1500); }}>{ok ? <Check size={14} /> : <Copy size={14} />}{label}</button>;
 }
 
-function Card({ item: i, applyMode, selected, onSelect }: { item: QueueItem; applyMode: string; selected?: boolean; onSelect?: (on: boolean) => void }) {
-  const [open, setOpen] = useState(i.status === "manual_required");
+function Card({ item: i, applyMode, selected, onSelect, focused }: { item: QueueItem; applyMode: string; selected?: boolean; onSelect?: (on: boolean) => void; focused?: boolean }) {
+  const [open, setOpen] = useState(!!focused || i.status === "manual_required");
   const [pend, start] = useTransition();
   const router = useRouter();
   const run = (fn: () => Promise<unknown>, ask?: string) => { if (ask && !confirm(ask)) return; start(async () => { try { await fn(); } catch (e) { alert((e as Error).message); } router.refresh(); }); };
   const approveLabel = applyMode !== "manual" && i.canAutoSubmit ? "Одобрить и отправить" : "Одобрить";
   return (
-    <div className={`card transition-shadow ${selected ? "!border-accent ring-2 ring-lime" : ""}`}>
+    <div className={`card transition-shadow ${selected || focused ? "!border-accent ring-2 ring-lime" : ""}`}>
       <div className="flex items-start gap-3">
         <ScoreBadge score={i.score} method={i.scoreMethod} />
         <div className="min-w-0 flex-1">
