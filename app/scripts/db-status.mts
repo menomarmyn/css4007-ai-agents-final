@@ -6,7 +6,7 @@
 import { getPool } from "@/db";
 
 const pool = getPool();
-const q = async <T = Record<string, unknown>>(sql: string) => (await pool.query(sql)).rows as T[];
+const q = async <T = Record<string, unknown>,>(sql: string) => (await pool.query(sql)).rows as T[];
 
 try {
   const tables = (await q<{ t: string }>("select table_name t from information_schema.tables where table_schema = 'public' order by 1")).map((r) => r.t);
