@@ -1,3 +1,20 @@
+> ## Submission: Hiredly chat agent (Level C) — Omar Seilbekov (`menomarmyn`)
+>
+> A tool-using chat agent inside **Hiredly**, my job-search application. You ask in Russian or
+> English ("покажи удалённые вакансии с баллом от 70, на которые я не откликнулся"). The model
+> chooses between three read-only tools over the real database (`search_vacancies`, `get_vacancy`,
+> `get_tracker_summary`) and answers only from their results.
+>
+> - Code: [`app/`](app/). The agent itself is in [`app/src/agent/`](app/src/agent/); the chat page is `/chat`.
+> - Final report (setup, architecture, tool evidence, AI disclosure): [`reports/final-report.md`](reports/final-report.md)
+> - Evaluation on the real model, 12/12 passed: [`reports/evaluation.md`](reports/evaluation.md)
+> - Tests: `cd app && pnpm test` (109 passed; 27 of them for the agent)
+> - Run: `cd app && pnpm install && cp .env.example .env && pnpm migrate && pnpm dev`, then open «Чат»; or `pnpm agent "вопрос"`
+>
+> The instructor's original assignment text follows unchanged.
+
+---
+
 # AI Agents — Final Project
 
 **CSS 4007 — Artificial Intelligence · Individual project · Your choice of topic**
